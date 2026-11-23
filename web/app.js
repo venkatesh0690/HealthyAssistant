@@ -1,0 +1,202 @@
+'use strict';
+// Pack size and per-person monthly planning allowance use grams, ml, or pieces.
+// Allowances are editable shopping examples, not dietary targets.
+const foods = [
+  ['rice','Rice','బియ్యం','Grains','g',1000,65,2000/3],
+  ['oats','Rolled oats','ఓట్స్','Grains','g',500,90,150],
+  ['atta','Whole wheat atta','గోధుమ పిండి','Grains','g',1000,52,350,'wheat'],
+  ['dal','Toor dal','కందిపప్పు','Pulses','g',500,85,200],
+  ['chana','Chickpeas','శనగలు','Pulses','g',500,60,150],
+  ['spinach','Spinach','పాలకూర','Produce','g',250,20,150],
+  ['carrot','Carrots','క్యారెట్లు','Produce','g',500,35,200],
+  ['oil','Sunflower oil','పొద్దుతిరుగుడు నూనె','Cooking staples','ml',500,72,150],
+  ['curd','Curd','పెరుగు','Dairy','g',500,40,200,'milk'],
+  ['eggs','Eggs','గుడ్లు','Eggs','pcs',6,42,2,'egg']
+].map(([id,name,te,aisle,unit,pack,price,allowance,allergen])=>({id,name,te,aisle,unit,pack,price,allowance,allergen}));
+const $ = id => document.getElementById(id);
+const money = paise => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(paise/100);
+const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const token = location.hash.slice(1) || localStorage.getItem('currentHousehold');
+if(token){localStorage.setItem('currentHousehold',token);history.replaceState(null,'',location.pathname);}
+const storageKey = 'groceries-v1-'+token;
+let state = JSON.parse(localStorage.getItem(storageKey) || '{"rows":{},"pending":{}}');
+const save = () => localStorage.setItem(storageKey,JSON.stringify(state));
+const get = key => key in state.pending ? state.pending[key].value : state.rows[key]?.[1];
+const keys = () => Object.keys({...state.rows,...state.pending});
+let active='Household', syncing=false, blocked=false;
+const date=new Date();
+$('month').value = date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
+const month=()=>$('month').value;
+const profile=()=>get('profile') || {size:3,budget:12000,diet:'Vegetarian',allergies:[],habit:'Cook at home'};
+const planKey=()=>'plan/'+month();
+const monthlyBudget=()=>get('budget/'+month()) ?? profile().budget;
+const purchaseKey=id=>'trip/'+month()+'/'+id;
+const purchase=id=>get(purchaseKey(id)) || {count:0,price:null};
+function stock(f){
+  const buys=keys().filter(k=>k.startsWith('trip/') && k.endsWith('/'+f.id)).reduce((sum,k)=>sum+(get(k)?.count||0)*f.pack,0);
+  const used=keys().filter(k=>k.startsWith('diary-use/')).reduce((sum,k)=>sum+(get(k)?.[f.id]||0),0);
+  return (get('stock/'+f.id)?.offset||0)+buys-used;
+}
+function write(key,value){
+  const existing=state.pending[key];
+  state.pending[key]={base:existing?.base ?? state.rows[key]?.[0] ?? 0,value};
+  save();sync();
+}
+async function sync(){
+  if(syncing || !token)return;
+  syncing=true;
+  const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  try{
+    for(const key of Object.keys(state.pending)){
+      const change=state.pending[key];
+      if(change.conflict)continue;
+      const res=await fetch('/api',{method:'POST',headers,body:JSON.stringify({key,...change})});
+      if(!res.ok && res.status!==409)throw Error('sync');
+      const row=await res.json();
+      state.rows[key]=row;
+      if(res.status===409){state.pending[key].conflict=true;}
+      else if(state.pending[key]===change){delete state.pending[key];}
+      else {state.pending[key].base=row[0];}
+      save();
+    }
+    const res=await fetch('/api',{headers});
+    if(!res.ok)throw Error('sync');
+    const rows=await res.json();
+    const changed=JSON.stringify(rows)!==JSON.stringify(state.rows);
+    state.rows=rows;save();blocked=false;
+    if(changed && !document.activeElement?.matches('input,select'))render();
+  }catch{blocked=true;}
+  finally{syncing=false;status();}
+  if(!blocked && Object.values(state.pending).some(v=>!v.conflict))queueMicrotask(sync);
+}
+function status(){
+  const pending=Object.keys(state.pending);
+  $('status').textContent=!token?'Open the household link to sync':blocked||!navigator.onLine?'Offline · saved on device':pending.length?'Saved on device · sync pending':'Synced';
+  $('conflicts').innerHTML=pending.filter(k=>state.pending[k].conflict).map(k=>`<div class="warn">Two devices edited ${escapeHtml(k)}. Your edit: ${escapeHtml(JSON.stringify(get(k)))}. Synced edit: ${escapeHtml(JSON.stringify(state.rows[k][1]))}. <button data-local="${escapeHtml(k)}">Use mine</button> <button data-remote="${escapeHtml(k)}">Use synced</button></div>`).join('');
+}
+$('conflicts').onclick=e=>{
+  const k=e.target.dataset.local || e.target.dataset.remote;if(!k)return;
+  if(e.target.dataset.local){state.pending[k]={base:state.rows[k][0],value:get(k)};}else delete state.pending[k];
+  save();render();sync();
+};
+function eligible(f,p){
+  return !(p.allergies.includes(f.allergen) || (p.diet!=='Omnivore' && f.id==='eggs') || (p.diet==='Vegan' && f.id==='curd'));
+}
+function generate(){
+  const p=profile(),old=get(planKey()),lines={};
+  if(get('budget/'+month())===undefined)write('budget/'+month(),p.budget);
+  for(const f of foods.filter(f=>eligible(f,p))){
+    const needed=Math.max(0,Math.round(f.allowance*p.size*(p.habit==='Eat vegetables daily' && f.aisle==='Produce'?1.5:1))-stock(f));
+    const edited=old?.lines[f.id]?.edited;
+    lines[f.id]={needed,count:edited?old.lines[f.id].count:purchase(f.id).count+Math.ceil(needed/f.pack),edited:!!edited};
+  }
+  const estimate=total(lines);
+  write(planKey(),{lines,original:old?.original ?? estimate});active='Plan';render();
+}
+function total(lines){return foods.reduce((sum,f)=>sum+(lines[f.id]?.count||0)*f.price*100,0);}
+const input=(label,id,value,attrs='')=>`<label>${label}<input id="${id}" value="${escapeHtml(value)}" ${attrs}></label>`;
+const choice=(label,id,options,value)=>`<label>${label}<select id="${id}">${options.map(x=>`<option ${x===value?'selected':''}>${x}</option>`).join('')}</select></label>`;
+const foodName=f=>`<strong>${f.name}</strong><small lang="te">${f.te}</small>`;
+function household(){
+  const p=JSON.parse(localStorage.getItem(storageKey+'-draft/'+month()) || 'null') || {...profile(),budget:monthlyBudget()};
+  return `<h2>Plan for your household</h2><form id="profileForm" class="card"><div class="grid">${input('Household size','size',p.size,'type="number" min="1" max="99" required')}${input('Monthly budget (₹)','budget',p.budget,'type="number" min="0" max="9999999" step=".01" required')}${choice('Diet','diet',['Vegetarian','Vegan','Omnivore'],p.diet)}${choice('Healthy habit','habit',['Cook at home','Eat vegetables daily'],p.habit)}</div><fieldset><legend>Catalog allergen filters</legend>${['milk','wheat','egg'].map(a=>`<label class="check"><input type="checkbox" name="allergy" value="${a}" ${p.allergies.includes(a)?'checked':''}>${a}</label>`).join('')}<small>Check product packaging for ingredients and cross-contact.</small></fieldset><button class="primary">Save household</button></form><p>A health report is optional. You can plan and shop with the details above.</p>`;
+}
+function pantry(){
+  return `<h2>Pantry stock</h2><p>Enter the amount on hand, including any purchases. Enter zero when an item runs out.</p><div class="card">${foods.map(f=>{
+    const units=f.unit==='g'?['g','kg']:f.unit==='ml'?['ml','L']:['pcs'];
+    const rec=get('stock/'+f.id),unit=rec?.unit||f.unit;
+    return `<form class="row" data-stock="${f.id}"><div>${foodName(f)}<small>On hand · ${stock(f)} ${f.unit}</small></div><div class="actions">${input('Quantity','qty-'+f.id,stock(f)/(unit==='kg'||unit==='L'?1000:1),`type="number" min="0" max="999999" step="${f.unit==='pcs'?'1':'.001'}" required`)}${choice('Unit','unit-'+f.id,units,unit)}<button>Save</button></div></form>`;
+  }).join('')}</div><button class="primary" id="generate">Generate monthly list</button>`;
+}
+function plan(){
+  const plan=get(planKey());if(!plan)return `<h2>Monthly plan</h2><button class="primary" id="generate">Generate monthly list</button>`;
+  const sum=total(plan.lines),budget=Math.round(monthlyBudget()*100);
+  return `<h2>Monthly plan</h2><div class="stat">${money(sum)}</div><p>Illustrative prices · adjust packs to fit your budget.</p>${sum>budget?`<p class="warn">Over budget by ${money(sum-budget)}. Review pack quantities below.</p>`:''}<div class="card">${foods.filter(f=>plan.lines[f.id]).map(f=>{
+    const l=plan.lines[f.id];
+    return `<div class="row"><div>${foodName(f)}<small>Need ${l.needed} ${f.unit} · ${f.pack} ${f.unit}/pack at ${money(f.price*100)}</small></div>${input('Planned packs','plan-'+f.id,l.count,`type="number" min="0" max="9999" step="1" data-plan="${f.id}" required`)}<strong>${money(l.count*f.price*100)}</strong></div>`;
+  }).join('')}</div><button id="generate">Regenerate with current preferences</button>`;
+}
+function monthlyPurchases(){return foods.filter(f=>purchase(f.id).count>0);}
+function spend(){return monthlyPurchases().reduce((sum,f)=>sum+purchase(f.id).count*(purchase(f.id).price??0),0);}
+function shopping(){
+  const plan=get(planKey());if(!plan)return '<h2>Shopping list</h2><p>Generate your list in Plan to start shopping.</p>';
+  const items=foods.filter(f=>plan.lines[f.id]?.count || purchase(f.id).count);
+  return `<h2>Shopping list</h2><p>Known basket total <strong>${money(spend())}</strong> · enter the actual price per pack.</p>${[...new Set(items.map(f=>f.aisle))].map(aisle=>`<section class="card"><h3>${aisle}</h3>${items.filter(f=>f.aisle===aisle).map(f=>{
+    const p=purchase(f.id),planned=plan.lines[f.id]?.count||0;
+    return `<div class="row"><label class="check"><input type="checkbox" aria-label="Buy all ${f.name}" data-check="${f.id}" ${planned>0 && p.count>=planned?'checked':''}><span>${foodName(f)}<small>${planned} planned · ${f.pack} ${f.unit}/pack</small></span></label><div class="actions">${input('Packs bought','bought-'+f.id,p.count,`type="number" min="0" max="9999" required data-buy="${f.id}"`)}${input('₹ per pack','price-'+f.id,p.price===null?'':p.price/100,`type="number" min="0" max="999999" step=".01" data-price="${f.id}"`)}</div></div>`;
+  }).join('')}</section>`).join('')}`;
+}
+function review(){
+  const plan=get(planKey()),items=monthlyPurchases(),missing=items.filter(f=>purchase(f.id).price===null);
+  const stats=[['Original estimate',money(plan?.original||0)],['Actual spend with known prices',money(spend())],['Remaining budget'+(missing.length?' (provisional)':''),money(Math.round(monthlyBudget()*100)-spend())]];
+  return `<h2>Trip review</h2><div class="grid">${stats.map(([l,v])=>`<div class="card">${l}<div class="stat">${v}</div></div>`).join('')}</div>${missing.length?`<p class="warn">Price missing for ${missing.map(f=>f.name).join(', ')}.</p>`:''}<h3>Purchased</h3>${items.map(f=>`<p>${f.name} · ${purchase(f.id).count} pack(s) · ${purchase(f.id).price===null?'Price missing':money(purchase(f.id).count*purchase(f.id).price)}</p>`).join('')||'<p>No purchases yet.</p>'}<h3>Still on the list</h3>${foods.filter(f=>(plan?.lines[f.id]?.count||0)>purchase(f.id).count).map(f=>`<p>${f.name} · ${plan.lines[f.id].count-purchase(f.id).count} pack(s)</p>`).join('')||'<p>No outstanding packs.</p>'}<button data-tab="Shopping">Correct a purchase</button>`;
+}
+function reports(){
+  const record=JSON.parse(localStorage.getItem(storageKey+'-report') || 'null');
+  return `<h2>Optional report review</h2><p>Import a JSON extract on this device. Review each entry against its source text. The grocery plan works independently.</p><div class="card"><label class="check"><input id="consent" type="checkbox">Allow local storage of this report extract</label><label>Choose JSON extract <input id="reportFile" type="file" accept=".json,application/json" disabled></label><p id="reportError" role="alert"></p></div>${record?`<div class="card"><p>Report date · ${escapeHtml(record.date)}</p>${record.entries.map((x,i)=>`<div class="row"><div><strong>${escapeHtml(x.name)} · ${escapeHtml(x.value)} ${escapeHtml(x.unit)}</strong><small>Source: ${escapeHtml(x.source)}</small></div><button data-confirm="${i}" ${x.confirmed?'disabled':''}>${x.confirmed?'Confirmed':'Confirm entry'}</button></div>`).join('')}<button id="deleteReport">Delete extract</button></div>`:''}`;
+}
+document.addEventListener('change',async e=>{
+  if(e.target.id==='consent')$('reportFile').disabled=!e.target.checked;
+  if(e.target.id!=='reportFile' || !$('consent').checked)return;
+  try{
+    const file=e.target.files[0];
+    if(!file || file.size>65536)throw Error();
+    const r=JSON.parse(await file.text());
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Array.isArray(r.entries)||!r.entries.length||r.entries.length>100)throw Error();
+    const entries=r.entries.map(x=>{
+      if(!['name','value','unit','source'].every(k=>typeof x[k]==='string' && x[k].trim()))throw Error();
+      return {name:x.name,value:x.value,unit:x.unit,source:x.source,confirmed:false};
+    });
+    localStorage.setItem(storageKey+'-report',JSON.stringify({date:r.date,entries}));render();
+  }catch{$('reportError').textContent='Choose a JSON extract under 64 KB with date and entries in the README format.';}
+});
+document.addEventListener('click',e=>{
+  const key=storageKey+'-report';
+  if(e.target.id==='deleteReport'){localStorage.removeItem(key);render();}
+  if(e.target.dataset.confirm!==undefined){
+    const r=JSON.parse(localStorage.getItem(key));r.entries[Number(e.target.dataset.confirm)].confirmed=true;
+    localStorage.setItem(key,JSON.stringify(r));render();
+  }
+});
+const tabs={Household:household,Pantry:pantry,Plan:plan,Shopping:shopping,Review:review,Reports:reports};
+function render(){
+  $('nav').innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}">${t}</button>`).join('');
+  $('screen').innerHTML=tabs[active]();status();
+}
+document.addEventListener('click',e=>{
+  if(e.target.dataset.tab){active=e.target.dataset.tab;render();}
+  if(e.target.id==='generate')generate();
+});
+document.addEventListener('input',e=>{
+  if(e.target.closest('#profileForm')){
+    localStorage.setItem(storageKey+'-draft/'+month(),JSON.stringify({size:$('size').value,budget:$('budget').value,diet:$('diet').value,habit:$('habit').value,allergies:[...document.querySelectorAll('[name=allergy]:checked')].map(el=>el.value)}));
+  }
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='profileForm'){localStorage.removeItem(storageKey+'-draft/'+month());write('budget/'+month(),+$('budget').value);write('profile',{size:+$('size').value,budget:+$('budget').value,diet:$('diet').value,habit:$('habit').value,allergies:[...document.querySelectorAll('[name=allergy]:checked')].map(el=>el.value)});active='Pantry';}
+  if(e.target.dataset.stock){
+    const id=e.target.dataset.stock,f=foods.find(f=>f.id===id),unit=$('unit-'+id).value,entered=+$('qty-'+id).value;
+    const amount=Math.round(entered*(unit==='kg'||unit==='L'?1000:1));
+    write('stock/'+id,{entered,unit,offset:(get('stock/'+id)?.offset||0)+amount-stock(f)});
+  }
+  render();
+});
+document.addEventListener('change',e=>{
+  const el=e.target,d=el.dataset;
+  if(!el.reportValidity())return;
+  if(el.id==='month'){render();return;}
+  if(d.plan){
+    const p=structuredClone(get(planKey()));p.lines[d.plan].count=+el.value;p.lines[d.plan].edited=true;write(planKey(),p);
+  }else if(d.buy||d.price||d.check){
+    const id=d.buy||d.price||d.check,p={...purchase(id)};
+    if(d.buy)p.count=+el.value;
+    if(d.price)p.price=el.value===''?null:Math.round(+el.value*100);
+    if(d.check)p.count=el.checked?get(planKey()).lines[id].count:0;
+    write(purchaseKey(id),p);
+  }else return;
+  render();
+});
+window.addEventListener('online',sync);window.addEventListener('offline',status);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+render();sync();setInterval(sync,15000);
