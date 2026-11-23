@@ -1,5 +1,18 @@
 # HealthyAssistant grocery planner and regional meal diary
 
+## Cloud Deployment (Vercel & Neon PostgreSQL)
+
+HealthyAssistant is deployed to Vercel Serverless Functions with Neon Serverless PostgreSQL:
+- **Production URL**: https://healthyassistant-bice.vercel.app
+- **Private Household Invitation Link**: https://healthyassistant-bice.vercel.app/#TdfqUG-fZinPm7qt1wUC_RUoWxYX9g5WZVEKbMFZD3o
+- **Regional Meal Diary & Nutrient Dashboard**: https://healthyassistant-bice.vercel.app/diary.html
+
+### Cloud Architecture & Features:
+- **Dual-mode Persistence (`db.py`)**: Seamlessly connects to Neon PostgreSQL (schema `healthyassistant`) via `psycopg2-binary` when `DATABASE_URL` is set, with automatic dialect translation (`?` -> `%s`, PostgreSQL UPSERT syntax, and batch execution). Falls back to local SQLite (`household.sqlite3`) when running locally without external dependencies.
+- **Edge Static Delivery (`public/`)**: All client assets (`index.html`, `diary.html`, `style.css`, vanilla JavaScript bundles, service worker) are cached and served globally by Vercel's Edge CDN.
+- **Serverless API (`api/index.py`)**: Python serverless runtime handling authenticated session handshakes (`/api/session`), food catalogs, code-mixed natural language meal parsing, nutrient analytics, and pantry reverse ledgers.
+- **End-to-End Live Verification**: Run `python qa/verify_live.py` to test the live production deployment against Neon PostgreSQL.
+
 ## Run locally
 
 Extract this folder, open a terminal here, and run `python3 server.py` (Python 3.9+). Open the private localhost link printed in the terminal. Keep the server running for sync. The app uses standard-library Python, SQLite and vanilla JavaScript. No dependency installation or account is required to use it.
