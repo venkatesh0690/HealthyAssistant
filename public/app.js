@@ -80,6 +80,29 @@ $('conflicts').onclick=e=>{
   if(e.target.dataset.local){state.pending[k]={base:state.rows[k]?.[0] ?? 0,value:get(k)};}else delete state.pending[k];
   save();render();sync();
 };
+const statusEl=$('status');
+if(statusEl){
+  if(statusEl.style)statusEl.style.cursor='pointer';
+  statusEl.title='Click to update or reconnect household link';
+  statusEl.onclick=async()=>{
+    const link=prompt('Enter your household invitation link or token:',location.href);
+    if(!link)return;
+    const token=link.includes('#')?link.split('#')[1].trim():link.trim();
+    if(!token)return;
+    try{
+      const res=await fetch('/api/session',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+      if(!res.ok)throw Error();
+      const data=await res.json();
+      localStorage.setItem('householdId',data.household);
+      householdId=data.household;
+      expired=false;blocked=false;
+      status();sync();
+      alert('Connected to household successfully!');
+    }catch{
+      alert('Invalid household invitation link or token.');
+    }
+  };
+}
 function eligible(f,p){
   return !(p.allergies.includes(f.allergen) || (p.diet!=='Omnivore' && f.id==='eggs') || (p.diet==='Vegan' && f.id==='curd'));
 }

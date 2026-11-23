@@ -4,8 +4,8 @@
 
 HealthyAssistant is deployed to Vercel Serverless Functions with Neon Serverless PostgreSQL:
 - **Production URL**: https://healthyassistant-bice.vercel.app
-- **Private Household Invitation Link**: https://healthyassistant-bice.vercel.app/#TdfqUG-fZinPm7qt1wUC_RUoWxYX9g5WZVEKbMFZD3o
-- **Regional Meal Diary & Nutrient Dashboard**: https://healthyassistant-bice.vercel.app/diary.html
+- **Private Household Invitation Link**: https://healthyassistant-bice.vercel.app/#6GAWYDp1mk6DOPiU4LZloxlBAwe01WnZvFZ54EXsNKc
+- **Regional Meal Diary & Nutrient Dashboard**: https://healthyassistant-bice.vercel.app/diary.html#6GAWYDp1mk6DOPiU4LZloxlBAwe01WnZvFZ54EXsNKc
 
 ### Cloud Architecture & Features:
 - **Dual-mode Persistence (`db.py`)**: Seamlessly connects to Neon PostgreSQL (schema `healthyassistant`) via `psycopg2-binary` when `DATABASE_URL` is set, with automatic dialect translation (`?` -> `%s`, PostgreSQL UPSERT syntax, and batch execution). Falls back to local SQLite (`household.sqlite3`) when running locally without external dependencies.

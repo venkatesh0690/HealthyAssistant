@@ -102,6 +102,22 @@ listen('custom',async()=>{const l=await label();const r=await api('custom',{name
 listen('fill',async()=>{await dashboard();const gaps=Object.fromEntries(['protein','fiber','calcium','magnesium'].map(k=>[k,latest.metrics[k].remaining||0]));const opts=await api('recommend',{gaps});el('shopping').textContent=opts.length?opts.map(x=>x.food+' · '+fmt(x.grams)+' g').join('\n'):'No matching pantry option with recorded stock and known gaps.';});
 listen('recon',async()=>{const r=await api('reconcile');el('shopping').textContent=r.scope+'\n'+['kcal','protein','fiber','calcium','magnesium'].map(k=>k+' · purchased '+fmt(r.purchased[k])+' · logged at home '+fmt(r.home[k])+' · away '+fmt(r.away[k])).join('\n');});
 el('person').value=localStorage.getItem(prefix+'last')||'';loadMember();renderDateStrip();
+listen('updateLinkBtn',async()=>{
+  const link=prompt('Enter your household invitation link or token:',location.href);
+  if(!link)return;
+  const token=link.includes('#')?link.split('#')[1].trim():link.trim();
+  if(!token)return;
+  try{
+    const res=await fetch('/api/session',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
+    if(!res.ok)throw Error();
+    const data=await res.json();
+    localStorage.setItem('householdId',data.household);
+    el('message').textContent='Household link updated successfully.';
+    if(val('person').trim())dashboard();
+  }catch{
+    alert('Invalid household link or token. Please check and try again.');
+  }
+});
 api('catalog').then(c=>c.foods.forEach(f=>{const opt=node('option');opt.value=f;opt.label=c.sources[f][0];el('foods').append(opt);})).catch(e=>el('message').textContent=e.message);
 function lines(id){return val(id).trim().split(/\n+/).map(x=>x.trim().split(/\s+/));}
 function pairs(id){return lines(id).map(words=>{const n=Number(words.pop());if(!Number.isFinite(n)||!words.length)throw Error('Enter a name and grams on each line.');return [words.join(' '),n];});}

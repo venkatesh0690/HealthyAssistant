@@ -4,7 +4,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
 url = 'https://healthyassistant-bice.vercel.app'
-token = 'TdfqUG-fZinPm7qt1wUC_RUoWxYX9g5WZVEKbMFZD3o'
+token = '6GAWYDp1mk6DOPiU4LZloxlBAwe01WnZvFZ54EXsNKc'
 
 def call(path, data=None, auth=True):
     headers = {'Origin': url, 'Sec-Fetch-Site': 'same-origin'}

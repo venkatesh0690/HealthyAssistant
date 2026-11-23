@@ -93,6 +93,9 @@ class Handler(BaseHTTPRequestHandler):
     def cookie_name(self):
         if hasattr(self.server, 'cookie_name') and self.server.cookie_name:
             return self.server.cookie_name
+        is_vercel = bool(os.environ.get("VERCEL") or os.environ.get("VERCEL_URL"))
+        if is_vercel:
+            return 'ha_session'
         port = getattr(self.server, 'server_port', None)
         return f'ha_session_{port}' if port else 'ha_session'
 
