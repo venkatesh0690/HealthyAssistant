@@ -3,7 +3,8 @@
   const N=Nutrition, prefix=storageKey+'/personal-nutrition/';
   const read=(key,fallback)=>JSON.parse(localStorage.getItem(prefix+key)||'null')??fallback;
   const put=(key,value)=>localStorage.setItem(prefix+key,JSON.stringify(value));
-  let people=read('people',{}), person=read('selected',''), period='Day';
+  const getPeople=()=>read('people',null)||JSON.parse(localStorage.getItem(storageKey+'-family-members')||'null')||{};
+  let people=getPeople(), person=read('selected','')||Object.keys(people)[0]||'', period='Day';
   const now=new Date();
   let day=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const fmt=n=>n.toLocaleString('en-IN',{maximumFractionDigits:1});
@@ -53,6 +54,8 @@
     $('nDeficit').disabled=$('nMode').value==='My final calorie target';
   }
   function screen(){
+    people=getPeople();
+    person=read('selected','')||person||Object.keys(people)[0]||'';
     const p=people[person]||empty;
     const selector=`<h2>Personal nutrition</h2><label>Person<select id="nPerson"><option value="">Add a person</option>${Object.entries(people).map(([id,item])=>`<option value="${id}" ${person===id?'selected':''}>${escapeHtml(item.name)}</option>`).join('')}</select></label>`;
     if(!people[person])return selector+setup(p);

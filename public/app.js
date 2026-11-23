@@ -123,19 +123,109 @@ const choice=(label,id,options,value)=>`<label>${label}<select id="${id}">${opti
 const foodIcons={rice:'🌾',atta:'🍞',dal:'🥣',chana:'🧆',peanuts:'🥜',oil:'🫒',curd:'🥛',eggs:'🥚',spinach:'🥬',banana:'🍌'};
 const tabIcons={Household:'🏠',Pantry:'📦',Plan:'📋',Shopping:'🛒',Review:'📊',Reports:'📄',Nutrition:'🥗'};
 const foodName=f=>`<span class="food-icon">${foodIcons[f.id]||'🛒'}</span> <strong>${f.name}</strong><small lang="te">${f.te}</small>`;
+
+const defaultFamily = {
+  'member-ravi': { id: 'member-ravi', name: 'Ravi (Father)', age: 52, sex: 'Male', kg: 74, cm: 172, activity: 1.55, stayDays: 30, mode: 'Estimate maintenance', kcal: 2150, deficit: 0, eligible: true, conditions: ['bp', 'cholesterol'], excluded: [] },
+  'member-priya': { id: 'member-priya', name: 'Priya (Mother)', age: 48, sex: 'Female', kg: 62, cm: 158, activity: 1.55, stayDays: 30, mode: 'Estimate maintenance', kcal: 1820, deficit: 0, eligible: true, conditions: ['sugar', 'hemoglobin'], excluded: [] },
+  'member-aakash': { id: 'member-aakash', name: 'Aakash (Son)', age: 24, sex: 'Male', kg: 82, cm: 178, activity: 1.725, stayDays: 20, mode: 'Estimate maintenance', kcal: 2450, deficit: 400, eligible: true, conditions: ['weight_loss'], excluded: [] },
+  'member-kamala': { id: 'member-kamala', name: 'Kamala (Grandmother / Guest)', age: 74, sex: 'Female', kg: 55, cm: 152, activity: 1.2, stayDays: 15, mode: 'Estimate maintenance', kcal: 1550, deficit: 0, eligible: true, conditions: ['bp', 'sugar'], excluded: [] }
+};
+
+function computeMemberTargets(m) {
+  const male = m.sex === 'Male';
+  const bmr = 10 * m.kg + 6.25 * m.cm - 5 * m.age + (male ? 5 : -161);
+  const act = m.activity || 1.55;
+  const tdee = Math.round(bmr * act);
+  const baseline = m.mode === 'My maintenance calories' ? m.kcal : tdee;
+  const deficit = m.deficit || 0;
+  const energy = m.mode === 'My final calorie target' ? m.kcal : Math.max(1500, baseline - deficit);
+  const conds = m.conditions || [];
+  
+  let prot = conds.includes('weight_loss') ? Math.round(1.1 * m.kg) : Math.round(0.8 * m.kg);
+  let carb = Math.round((conds.includes('sugar') || conds.includes('weight_loss') ? energy * 0.40 : energy * 0.45) / 4);
+  let fat = Math.round((conds.includes('cholesterol') ? energy * 0.18 : energy * 0.20) / 9);
+  let fiber = conds.includes('sugar') ? 38 : (conds.includes('cholesterol') ? 35 : (conds.includes('weight_loss') ? 32 : (male ? (m.age > 50 ? 30 : 38) : (m.age > 50 ? 21 : 25))));
+  let sod = conds.includes('bp') ? 1500 : 2000;
+  let pot = conds.includes('bp') ? 3800 : (male ? 3400 : 2600);
+  let iron = conds.includes('hemoglobin') ? 29 : (male ? 19 : 29);
+  
+  return { energy, deficit, baseline, prot, carb, fat, fiber, sod, pot, iron };
+}
+
 function household(){
   const p=JSON.parse(localStorage.getItem(storageKey+'-draft/'+month()) || 'null') || {...profile(),budget:monthlyBudget()};
-  const members=JSON.parse(localStorage.getItem(storageKey+'/personal-nutrition/people')||localStorage.getItem(storageKey+'-family-members')||'{}');
-  const memberList=Object.values(members);
-  const totalStayDays=memberList.reduce((acc,m)=>acc+(m.stayDays||30),0);
-  const effectiveSize=memberList.length?(totalStayDays/30).toFixed(1):p.size;
+  let members=JSON.parse(localStorage.getItem(storageKey+'-family-members')||'null');
+  if(!members||!Object.keys(members).length){
+    members=defaultFamily;
+    try{
+      localStorage.setItem(storageKey+'-family-members',JSON.stringify(defaultFamily));
+      localStorage.setItem(storageKey+'/personal-nutrition/people',JSON.stringify(defaultFamily));
+    }catch(_){}
+  }
+  const memberEntries=Object.entries(members);
+  const totalStayDays=memberEntries.reduce((acc,[,m])=>acc+(m.stayDays||30),0);
+  const effectiveSize=memberEntries.length?(totalStayDays/30).toFixed(1):p.size;
   const conditionLabels={weight_loss:'📉 Weight Loss',bp:'🩺 BP',sugar:'🩸 Sugar',cholesterol:'🫀 Cholesterol',hemoglobin:'🩸 Hemoglobin'};
-  const memberCards=memberList.map(m=>{
+  const memberCards=memberEntries.map(([mId,m])=>{
     const avatar=m.sex==='Male'?(m.age>50?'👴':'👨‍💼'):(m.age>50?'👵':'👩‍💼');
     const tags=(m.conditions||[]).map(c=>`<span class="condition-badge ${c}">${conditionLabels[c]||c}</span>`).join('');
-    return `<div class="member-card"><div><div class="member-header"><div class="member-avatar">${avatar}</div><div class="member-info"><h4>${escapeHtml(m.name)}</h4><p>${m.age} yrs · ${m.sex} · ${m.kg}kg (${m.cm}cm)</p></div></div><div style="margin:0.65rem 0;"><span class="stay-pill">🗓️ ${m.stayDays||30} days stay this month (${Math.round((m.stayDays||30)/30*100)}%)</span></div>${tags?`<div class="condition-tags">${tags}</div>`:''}<div style="font-size:0.85rem; color:var(--text-muted); margin-top:0.4rem;">Daily Target: <strong>${m.mode==='My final calorie target'?m.kcal:(m.deficit>0?'-'+m.deficit+' kcal def':'Standard')}</strong></div></div></div>`;
+    const t=computeMemberTargets(m);
+    return `<div class="member-card">
+      <div>
+        <div class="member-header">
+          <div class="member-avatar">${avatar}</div>
+          <div class="member-info">
+            <h4>${escapeHtml(m.name)}</h4>
+            <p>${m.age} yrs · ${m.sex} · ${m.kg}kg (${m.cm}cm)</p>
+          </div>
+          <button type="button" class="btn-icon-del" data-del-member="${mId}" title="Remove member">✕</button>
+        </div>
+        <div style="margin:0.65rem 0;">
+          <span class="stay-pill">🗓️ ${m.stayDays||30} days stay this month (${Math.round((m.stayDays||30)/30*100)}%)</span>
+        </div>
+        ${tags?`<div class="condition-tags">${tags}</div>`:'<div style="font-size:0.75rem; color:var(--text-muted); margin:0.3rem 0;">No chronic conditions reported</div>'}
+        <div class="member-clinical-box">
+          <div class="member-clinical-title">🩺 Estimated Daily Requirements</div>
+          <div class="member-clinical-grid">
+            <div class="clinical-mini-tile">
+              <span class="m-val" style="color:var(--orange-primary);">${t.energy}</span>
+              <span class="m-lbl">kcal</span>
+              <small>${t.deficit>0?'-'+t.deficit+' def':'balance'}</small>
+            </div>
+            <div class="clinical-mini-tile">
+              <span class="m-val">${t.prot}g</span>
+              <span class="m-lbl">Protein</span>
+              <small>${m.conditions?.includes('weight_loss')?'1.1g/kg ⚡':'RDA'}</small>
+            </div>
+            <div class="clinical-mini-tile">
+              <span class="m-val" style="color:#15803d;">${t.fiber}g</span>
+              <span class="m-lbl">Fiber</span>
+              <small>${m.conditions?.includes('sugar')?'Glycemic 🩸':'Ref'}</small>
+            </div>
+            <div class="clinical-mini-tile">
+              <span class="m-val" style="color:${m.conditions?.includes('bp')?'#b91c1c':'inherit'};">≤${t.sod}mg</span>
+              <span class="m-lbl">Sodium</span>
+              <small>${m.conditions?.includes('bp')?'DASH 🩺':'Max'}</small>
+            </div>
+            <div class="clinical-mini-tile">
+              <span class="m-val">${t.pot}mg</span>
+              <span class="m-lbl">Potassium</span>
+              <small>${m.conditions?.includes('bp')?'Cardio 🫀':'Ref'}</small>
+            </div>
+            <div class="clinical-mini-tile">
+              <span class="m-val">${t.iron}mg</span>
+              <span class="m-lbl">Iron</span>
+              <small>${m.conditions?.includes('hemoglobin')?'Hb Boost 🩸':'Ref'}</small>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:0.85rem;">
+        <button type="button" class="btn-orange" data-edit-member="${mId}" style="width:100%; font-size:0.85rem; padding:0.45rem 1rem;">✏️ Customise Requirements</button>
+      </div>
+    </div>`;
   }).join('');
-  return `<h2>Plan for your household</h2><form id="profileForm" class="card"><div class="grid">${input('Household size','size',p.size,'type="number" min="1" max="99" required')}${input('Monthly budget (₹)','budget',p.budget,'type="number" min="0" max="9999999" step=".01" required')}${choice('Diet','diet',['Vegetarian','Vegan','Omnivore'],p.diet)}${choice('Healthy habit','habit',['Cook at home','Eat vegetables daily'],p.habit)}</div><fieldset><legend>Catalog allergen filters</legend>${['milk','wheat','egg'].map(a=>`<label class="check"><input type="checkbox" name="allergy" value="${a}" ${p.allergies.includes(a)?'checked':''}>${a}</label>`).join('')}<small>Check product packaging for ingredients and cross-contact.</small></fieldset><button class="primary btn-orange">Save household</button></form><div class="card" style="margin-top:1.5rem;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;"><div><h3 style="margin:0;">Family Members & Monthly Customization</h3><p style="margin:0.2rem 0 0; color:var(--text-muted); font-size:0.88rem;">Customized daily calories, planned deficit, stay duration, and health conditions (BP, Sugar, Cholesterol, Hemoglobin, Weight Loss). ${memberList.length?`<strong>${memberList.length} member(s) configured · Effective stay size: ${effectiveSize} person-months.</strong>`:''}</p></div><button type="button" class="btn-orange" data-tab="Nutrition" style="font-size:0.88rem; padding:0.55rem 1.15rem;">+ Add / Customize Member</button></div>${memberCards?`<div class="member-grid">${memberCards}</div>`:'<p style="margin-top:1rem; color:var(--text-muted);">No members configured yet. Click above to add each family member, their stay duration, and health requirements.</p>'}</div>`;
+  return `<h2>Plan for your household</h2><form id="profileForm" class="card"><div class="grid">${input('Household size','size',p.size,'type="number" min="1" max="99" required')}${input('Monthly budget (₹)','budget',p.budget,'type="number" min="0" max="9999999" step=".01" required')}${choice('Diet','diet',['Vegetarian','Vegan','Omnivore'],p.diet)}${choice('Healthy habit','habit',['Cook at home','Eat vegetables daily'],p.habit)}</div><fieldset><legend>Catalog allergen filters</legend>${['milk','wheat','egg'].map(a=>`<label class="check"><input type="checkbox" name="allergy" value="${a}" ${p.allergies.includes(a)?'checked':''}>${a}</label>`).join('')}<small>Check product packaging for ingredients and cross-contact.</small></fieldset><button class="primary btn-orange">Save household</button></form><div class="card" style="margin-top:1.5rem;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;"><div><h3 style="margin:0;">Family Members & Monthly Customization</h3><p style="margin:0.2rem 0 0; color:var(--text-muted); font-size:0.85rem;">Customized daily calories, planned deficit, stay duration, and health conditions (BP, Sugar, Cholesterol, Hemoglobin, Weight Loss). <strong>${memberEntries.length} member(s) configured · Effective stay size: ${effectiveSize} person-months.</strong></p></div><button type="button" class="btn-orange" data-tab="Nutrition" style="font-size:0.88rem; padding:0.55rem 1.15rem;">+ Add / Customize Member</button></div><div class="member-grid">${memberCards}</div></div>`;
 }
 function pantry(){
   return `<h2>Pantry stock</h2><p>Enter the amount on hand, including any purchases. Enter zero when an item runs out.</p><div class="grocery-grid">${foods.map(f=>{
@@ -201,11 +291,46 @@ document.addEventListener('click',e=>{
 });
 const tabs={Household:household,Pantry:pantry,Plan:plan,Shopping:shopping,Review:review,Reports:reports};
 function render(){
-  $('nav').innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}"><span class="tab-icon">${tabIcons[t]||'•'}</span> ${t}</button>`).join('');
-  $('screen').innerHTML=tabs[active]();status();
+  const nav=$('nav');
+  if(nav)nav.innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}"><span class="tab-icon">${tabIcons[t]||'•'}</span> ${t}</button>`).join('');
+  const screen=$('screen');
+  if(screen&&tabs[active])screen.innerHTML=tabs[active]();
+  try{
+    const bottomNav=document.querySelectorAll('.bottom-nav-item');
+    if(bottomNav&&bottomNav.forEach){
+      bottomNav.forEach(b=>{
+        if(b.dataset&&b.dataset.tab){
+          if(b.dataset.tab===active&&b.classList&&b.classList.add)b.classList.add('active');
+          else if(b.classList&&b.classList.remove)b.classList.remove('active');
+        }
+      });
+    }
+  }catch(_){}
+  status();
 }
 document.addEventListener('click',e=>{
-  if(e.target.dataset.tab){active=e.target.dataset.tab;render();}
+  if(e.target.dataset&&e.target.dataset.tab){active=e.target.dataset.tab;render();}
+  const bNav=e.target.closest?e.target.closest('.bottom-nav-item'):null;
+  if(bNav&&bNav.dataset&&bNav.dataset.tab){active=bNav.dataset.tab;render();}
+  if(e.target.id==='heroAddMemberBtn'){
+    try{localStorage.removeItem(storageKey+'/personal-nutrition/selected');}catch(_){}
+    active='Nutrition';render();
+  }
+  if(e.target.dataset&&e.target.dataset.editMember){
+    const id=e.target.dataset.editMember;
+    try{localStorage.setItem(storageKey+'/personal-nutrition/selected',id);}catch(_){}
+    active='Nutrition';render();
+  }
+  if(e.target.dataset&&e.target.dataset.delMember){
+    const id=e.target.dataset.delMember;
+    try{
+      const mems=JSON.parse(localStorage.getItem(storageKey+'-family-members')||'{}');
+      delete mems[id];
+      localStorage.setItem(storageKey+'-family-members',JSON.stringify(mems));
+      localStorage.setItem(storageKey+'/personal-nutrition/people',JSON.stringify(mems));
+    }catch(_){}
+    render();
+  }
   if(e.target.id==='generate')generate();
 });
 document.addEventListener('input',e=>{

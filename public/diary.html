@@ -32,10 +32,30 @@
   <script defer src="/access.js"></script>
 </head>
 <body>
-  <header>
-    <b>HealthyAssistant</b>
-    <a href="/">🛒 Household groceries</a>
-  </header>
+  <div class="app-viewport">
+    <!-- Top Mobile Phone Status Bar (Image 1 & 4) -->
+    <div class="mobile-status-bar">
+      <span class="status-time">10:38</span>
+      <div class="status-notch"></div>
+      <div class="status-icons">
+        <span class="status-dot">●●●●</span>
+        <span class="status-sym">📶</span>
+        <span class="status-sym">🔋</span>
+      </div>
+    </div>
+
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand-title">
+          <span class="brand-badge">🍽️</span>
+          <div>
+            <b>Regional Meal Diary</b>
+            <small class="brand-sub">Daily Intake & Micronutrient Intelligence</small>
+          </div>
+        </div>
+        <a href="/" style="font-size:0.82rem; font-weight:700; color:#ffffff; background:rgba(255,255,255,0.2); padding:0.35rem 0.85rem; border-radius:9999px; text-decoration:none;">🛒 Groceries</a>
+      </div>
+    </header>
   <main>
     <div class="top">
       <div>
@@ -275,5 +295,30 @@
 
     <p id="message" role="status"></p>
   </main>
+
+    <!-- Bottom Navigation Bar (Image 1, 3, 4) -->
+    <nav class="bottom-nav-bar">
+      <a href="/#Household" class="bottom-nav-item">
+        <span class="b-icon">🏠</span>
+        <span class="b-label">Home</span>
+      </a>
+      <a href="/#Nutrition" class="bottom-nav-item">
+        <span class="b-icon">👨‍👩‍👧</span>
+        <span class="b-label">Family</span>
+      </a>
+      <a href="/#Plan" class="bottom-nav-item">
+        <span class="b-icon">📋</span>
+        <span class="b-label">Plan</span>
+      </a>
+      <a href="/#Pantry" class="bottom-nav-item">
+        <span class="b-icon">📦</span>
+        <span class="b-label">Pantry</span>
+      </a>
+      <a href="/diary.html" class="bottom-nav-item active">
+        <span class="b-icon">🍽️</span>
+        <span class="b-label">Diary</span>
+      </a>
+    </nav>
+  </div>
 </body>
 </html>
