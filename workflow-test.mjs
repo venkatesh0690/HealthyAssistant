@@ -11,14 +11,40 @@ const tmp=mkdtempSync(join(tmpdir(),'healthy-'));
 const http=spawn('python3',['server.py'],{env:{...process.env,PORT:'0',GROCERY_DB:join(tmp,'test.db')}});
 try {
   const url=new URL(String((await once(http.stdout,'data'))[0]).trim().split(' ')[1]);
+  const login=await fetch(url.origin+'/api/session',{method:'POST',headers:{Authorization:'Bearer '+url.hash.slice(1)}});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get('set-cookie').split(';')[0];
+  const {household}=await login.json();
+  // Exercise the real upgrade bootstrap, including legacy offline queues and local reports.
+  const oldPrefix='groceries-v1-'+url.hash.slice(1);
+  const oldDiary='diary-settings/'+url.hash.slice(1)+'/member';
+  const entries={currentHousehold:url.hash.slice(1),[oldPrefix]:'offline queue',[oldPrefix+'-report']:'local report',[oldDiary]:'profile'};
+  const storage=new Proxy(entries,{get(object,key){
+    if(key==='getItem')return k=>object[k]??null;
+    if(key==='setItem')return (k,v)=>{object[k]=v;};
+    if(key==='removeItem')return k=>{delete object[k];};
+    return object[key];
+  }});
+  const scripts=[];
+  const ctx=createContext({location:{hash:url.hash,pathname:'/'},history:{replaceState(){}},localStorage:storage,
+    fetch:(path,options)=>fetch(url.origin+path,options),document:{createElement:()=>({}),
+      head:{append(script){scripts.push(script.src);script.onload();}}}});
+  await runInContext(readFileSync('web/access.js','utf8'),ctx);
+  assert.equal(entries['groceries-v1-'+household],'offline queue');
+  assert.equal(entries['groceries-v1-'+household+'-report'],'local report');
+  assert.equal(entries['diary-settings/'+household+'/member'],'profile');
+  assert.ok(!Object.keys(entries).some(key=>key.includes(url.hash.slice(1))));
+  assert.ok(!Object.hasOwn(entries,'currentHousehold'));
+  assert.deepEqual(scripts,['/nutrition.js','/app.js','/nutrition-ui.js']);
   const script=readFileSync('web/app.js','utf8');
   function client(store=new Map(),online=true){
+    store.set('householdId',household);
     const listeners={},els=new Map(),net={onLine:online};
     const element=id=>{if(!els.has(id))els.set(id,{id,value:'',innerHTML:''});return els.get(id);};
     const ctx=createContext({navigator:net,location:{hash:url.hash,pathname:'/'},history:{replaceState(){}},
       document:{getElementById:element,addEventListener:(k,f)=>(listeners[k]??=[]).push(f),querySelectorAll:()=>[]},
       window:{addEventListener(){}},localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
-      queueMicrotask,setInterval(){},structuredClone,fetch:(path,opts)=>net.onLine?fetch(url.origin+path,opts):Promise.reject(Error('offline'))});
+      queueMicrotask,setInterval(){},structuredClone,fetch:(path,opts)=>net.onLine?fetch(url.origin+path,{...opts,headers:{...opts.headers,Cookie:cookie,Origin:url.origin}}):Promise.reject(Error('offline'))});
     runInContext(script,ctx);
     const run=code=>runInContext(code,ctx);
     async function idle(){for(let i=0;i<200 && run('syncing');i++)await wait(10);assert.equal(run('syncing'),false);}

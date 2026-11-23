@@ -15,6 +15,12 @@ From the home screen, open **Regional meal diary and nutrient dashboard**. Try â
 
 Run the checks with `python3 test_diary.py`, `python3 qa/http_smoke.py`, `node nutrition-test.mjs` and `node workflow-test.mjs`. The optional `python3 acceptance.py` requires Playwright and a compatible Chromium installation.
 
+## Household access and local privacy
+
+Open the private link printed by the running server. The browser exchanges it for a 12-hour HttpOnly, SameSite=Strict session and removes the credential from the address bar. Offline queues and reports use a separate household identifier. Open the private link once after upgrading to migrate this householdâ€™s existing browser data. When a session expires or the server restarts, reopen the link to reconnect. To invalidate the current link, stop the server and restart with `python3 server.py --rotate-link`. This keeps the household database and changes the printed invitation. Command-line integrations must then use the new bearer value.
+
+The app accepts local loopback addresses. All invited household members share one access level, including access to member diaries. The database and offline browser records contain readable personal data for users with access to those files. Use a private OS/browser profile on a shared device. The database is owner-readable/writable on POSIX. Runtime databases and their journals are excluded from Git. The household link and terminal output containing it should be kept private.
+
 ## Try a shopping trip
 
 1. Save household preferences and the budget for the selected month. Select supported allergens. Unsaved profile fields are kept as a local draft.
