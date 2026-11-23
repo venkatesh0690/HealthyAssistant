@@ -45,7 +45,7 @@
     <fieldset><legend>Foods to exclude for this person</legend><div class="foodchecks">${N.foods.map(f=>`<label class="check"><input type="checkbox" name="nExclude" value="${f.id}" ${p.excluded.includes(f.id)?'checked':''}>${f.name}</label>`).join('')}</div></fieldset>
     <label class="check"><input type="checkbox" id="nEligible" required ${p.eligible?'checked':''}>Adult, neither pregnant nor breastfeeding, with no eating disorder or prescribed therapeutic diet.</label>
     <p><small>Personal profiles and stay duration stay on this device. Household diet and allergen filters also apply.</small></p>
-    <button class="primary btn-orange">Save personal plan</button><p id="nError" role="alert"></p></form></details>`;
+    <button class="primary btn-dark-pill" style="width:100%; margin-top:0.85rem;">Save & Update Requirements</button><p id="nError" role="alert"></p></form></details>`;
   }
   function modeFields(){
     if(!$('nMode'))return;
@@ -89,7 +89,7 @@
         <div class="clinical-metrics-grid">
           <div class="clinical-metric-tile">
             <div class="tile-label">Energy Target</div>
-            <div class="tile-value" style="color:var(--orange-primary);">${fmt(t.energy)} <span style="font-size:0.75rem">kcal</span></div>
+            <div class="tile-value" style="color:var(--cyan-text);">${fmt(t.energy)} <span style="font-size:0.75rem">kcal</span></div>
             <div class="tile-sub">Baseline ${fmt(t.baseline)} · ${p.deficit>0?'-'+fmt(p.deficit)+' def':'No def'}</div>
           </div>
           <div class="clinical-metric-tile">
@@ -109,7 +109,7 @@
           </div>
           <div class="clinical-metric-tile">
             <div class="tile-label">Total Fiber</div>
-            <div class="tile-value" style="color:#15803d;">${fmt(t.goals[4])} <span style="font-size:0.75rem">g</span></div>
+            <div class="tile-value" style="color:var(--mint-text);">${fmt(t.goals[4])} <span style="font-size:0.75rem">g</span></div>
             <div class="tile-sub">${conds.includes('sugar')||conds.includes('cholesterol')?'High fiber target':'Daily ref'}</div>
           </div>
           <div class="clinical-metric-tile">
@@ -138,7 +138,7 @@
       <h3>Nutrient coverage</h3><p>Logged on ${recorded.length} of ${days.length} days. Unlogged days are unknown. Targets use the current profile.</p>
       <div class="card scroll"><table><thead><tr><th>Nutrient</th><th>Target</th><th>Suggested</th><th>Still needed in plan</th><th>Logged</th><th>Target minus logged</th></tr></thead><tbody>${rows}</tbody></table></div>
       <p><small>Carbohydrate and fat goals show the lower end of their adult reference ranges. Protein, fiber and mineral goals use US/Canadian adult references. All nutrition values are estimates. Other nutrients, including B12 and vitamin D, are outside this catalog.</small></p>
-      <details class="card"><summary>Log food eaten on ${day}</summary><form id="nLog"><p>Enter the grams you ate for the whole day. Saving replaces this date’s entry.</p><div class="grid">${N.foods.map(f=>input(f.name+' (g)','ate-'+f.id,log[f.id]??'', 'type="number" min="0" max="5000" step=".1"')).join('')}</div><p><button type="button" id="nCopy">Fill from suggested portions</button> <button class="primary btn-orange">Save food eaten</button></p></form></details>`;
+      <details class="card"><summary>Log food eaten on ${day}</summary><form id="nLog"><p>Enter the grams you ate for the whole day. Saving replaces this date’s entry.</p><div class="grid">${N.foods.map(f=>input(f.name+' (g)','ate-'+f.id,log[f.id]??'', 'type="number" min="0" max="5000" step=".1"')).join('')}</div><p><button type="button" id="nCopy">Fill from suggested portions</button> <button class="primary btn-dark-pill" style="width:auto;">Save food eaten</button></p></form></details>`;
   }
   tabs.Nutrition=screen;
   render();

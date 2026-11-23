@@ -121,7 +121,7 @@ function total(lines){return foods.reduce((sum,f)=>sum+(lines[f.id]?.count||0)*f
 const input=(label,id,value,attrs='')=>`<label>${label}<input id="${id}" value="${escapeHtml(value)}" ${attrs}></label>`;
 const choice=(label,id,options,value)=>`<label>${label}<select id="${id}">${options.map(x=>`<option ${x===value?'selected':''}>${x}</option>`).join('')}</select></label>`;
 const foodIcons={rice:'🌾',atta:'🍞',dal:'🥣',chana:'🧆',peanuts:'🥜',oil:'🫒',curd:'🥛',eggs:'🥚',spinach:'🥬',banana:'🍌'};
-const tabIcons={Household:'🏠',Pantry:'📦',Plan:'📋',Shopping:'🛒',Review:'📊',Reports:'📄',Nutrition:'🥗'};
+const tabIcons={Household:'🏠',Pantry:'📦',Plan:'📋',Shopping:'🛒',Review:'📊',Reports:'📄',Nutrition:'♡'};
 const foodName=f=>`<span class="food-icon">${foodIcons[f.id]||'🛒'}</span> <strong>${f.name}</strong><small lang="te">${f.te}</small>`;
 
 const defaultFamily = {
@@ -188,7 +188,7 @@ function household(){
           <div class="member-clinical-title">🩺 Estimated Daily Requirements</div>
           <div class="member-clinical-grid">
             <div class="clinical-mini-tile">
-              <span class="m-val" style="color:var(--orange-primary);">${t.energy}</span>
+              <span class="m-val" style="color:var(--cyan-text);">${t.energy}</span>
               <span class="m-lbl">kcal</span>
               <small>${t.deficit>0?'-'+t.deficit+' def':'balance'}</small>
             </div>
@@ -198,12 +198,12 @@ function household(){
               <small>${m.conditions?.includes('weight_loss')?'1.1g/kg ⚡':'RDA'}</small>
             </div>
             <div class="clinical-mini-tile">
-              <span class="m-val" style="color:#15803d;">${t.fiber}g</span>
+              <span class="m-val" style="color:var(--mint-text);">${t.fiber}g</span>
               <span class="m-lbl">Fiber</span>
               <small>${m.conditions?.includes('sugar')?'Glycemic 🩸':'Ref'}</small>
             </div>
             <div class="clinical-mini-tile">
-              <span class="m-val" style="color:${m.conditions?.includes('bp')?'#b91c1c':'inherit'};">≤${t.sod}mg</span>
+              <span class="m-val" style="color:${m.conditions?.includes('bp')?'var(--peach-text)':'inherit'};">≤${t.sod}mg</span>
               <span class="m-lbl">Sodium</span>
               <small>${m.conditions?.includes('bp')?'DASH 🩺':'Max'}</small>
             </div>
@@ -213,19 +213,19 @@ function household(){
               <small>${m.conditions?.includes('bp')?'Cardio 🫀':'Ref'}</small>
             </div>
             <div class="clinical-mini-tile">
-              <span class="m-val">${t.iron}mg</span>
+              <span class="m-val" style="color:${m.conditions?.includes('hemoglobin')?'var(--rose-text)':'inherit'};">${t.iron}mg</span>
               <span class="m-lbl">Iron</span>
               <small>${m.conditions?.includes('hemoglobin')?'Hb Boost 🩸':'Ref'}</small>
             </div>
           </div>
         </div>
       </div>
-      <div style="margin-top:0.85rem;">
-        <button type="button" class="btn-orange" data-edit-member="${mId}" style="width:100%; font-size:0.85rem; padding:0.45rem 1rem;">✏️ Customise Requirements</button>
+      <div>
+        <button type="button" class="btn-dark-pill" data-edit-member="${mId}">Diagnostic & Customise</button>
       </div>
     </div>`;
   }).join('');
-  return `<h2>Plan for your household</h2><form id="profileForm" class="card"><div class="grid">${input('Household size','size',p.size,'type="number" min="1" max="99" required')}${input('Monthly budget (₹)','budget',p.budget,'type="number" min="0" max="9999999" step=".01" required')}${choice('Diet','diet',['Vegetarian','Vegan','Omnivore'],p.diet)}${choice('Healthy habit','habit',['Cook at home','Eat vegetables daily'],p.habit)}</div><fieldset><legend>Catalog allergen filters</legend>${['milk','wheat','egg'].map(a=>`<label class="check"><input type="checkbox" name="allergy" value="${a}" ${p.allergies.includes(a)?'checked':''}>${a}</label>`).join('')}<small>Check product packaging for ingredients and cross-contact.</small></fieldset><button class="primary btn-orange">Save household</button></form><div class="card" style="margin-top:1.5rem;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;"><div><h3 style="margin:0;">Family Members & Monthly Customization</h3><p style="margin:0.2rem 0 0; color:var(--text-muted); font-size:0.85rem;">Customized daily calories, planned deficit, stay duration, and health conditions (BP, Sugar, Cholesterol, Hemoglobin, Weight Loss). <strong>${memberEntries.length} member(s) configured · Effective stay size: ${effectiveSize} person-months.</strong></p></div><button type="button" class="btn-orange" data-tab="Nutrition" style="font-size:0.88rem; padding:0.55rem 1.15rem;">+ Add / Customize Member</button></div><div class="member-grid">${memberCards}</div></div>`;
+  return `<h2>Plan for your household</h2><form id="profileForm" class="card"><div class="grid">${input('Household size','size',p.size,'type="number" min="1" max="99" required')}${input('Monthly budget (₹)','budget',p.budget,'type="number" min="0" max="9999999" step=".01" required')}${choice('Diet','diet',['Vegetarian','Vegan','Omnivore'],p.diet)}${choice('Healthy habit','habit',['Cook at home','Eat vegetables daily'],p.habit)}</div><fieldset><legend>Catalog allergen filters</legend>${['milk','wheat','egg'].map(a=>`<label class="check"><input type="checkbox" name="allergy" value="${a}" ${p.allergies.includes(a)?'checked':''}>${a}</label>`).join('')}<small>Check product packaging for ingredients and cross-contact.</small></fieldset><button class="primary">Save household</button></form><div class="card" style="margin-top:1.5rem;"><div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;"><div><h3 style="margin:0;">Family Members & Monthly Customization</h3><p style="margin:0.2rem 0 0; color:var(--text-muted); font-size:0.85rem;">Customized daily calories, planned deficit, stay duration, and health conditions (BP, Sugar, Cholesterol, Hemoglobin, Weight Loss). <strong>${memberEntries.length} member(s) configured · Effective stay size: ${effectiveSize} person-months.</strong></p></div><button type="button" class="btn-dark-pill" data-tab="Nutrition" style="width:auto; margin-top:0; font-size:0.85rem; padding:0.45rem 1.15rem;">+ Customize Member</button></div><div class="member-grid">${memberCards}</div></div>`;
 }
 function pantry(){
   return `<h2>Pantry stock</h2><p>Enter the amount on hand, including any purchases. Enter zero when an item runs out.</p><div class="grocery-grid">${foods.map(f=>{
@@ -292,7 +292,7 @@ document.addEventListener('click',e=>{
 const tabs={Household:household,Pantry:pantry,Plan:plan,Shopping:shopping,Review:review,Reports:reports};
 function render(){
   const nav=$('nav');
-  if(nav)nav.innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}"><span class="tab-icon">${tabIcons[t]||'•'}</span> ${t}</button>`).join('');
+  if(nav)nav.innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}"><span class="tab-circle-icon">${tabIcons[t]||'•'}</span> ${t}</button>`).join('');
   const screen=$('screen');
   if(screen&&tabs[active])screen.innerHTML=tabs[active]();
   try{

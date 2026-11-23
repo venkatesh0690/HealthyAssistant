@@ -1,66 +1,1063 @@
 /* ==========================================================================
    HealthyAssistant Modern UI Design System
-   Inspired by Mobile Healthcare, Pharmacy & Fresh Grocery Design Language
+   Strictly Styled from Attached Medical & Activity Mobile Application Reference
    ========================================================================== */
 
 :root {
-  /* Brand Palette */
-  --primary: #0f766e;
-  --primary-hover: #0d9488;
-  --primary-dark: #115e59;
-  --primary-surface: #f0fdf4;
-  --primary-gradient: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+  /* Medical Pastel Palette (Direct from Reference Image) */
+  --mint-bg: #e8f8f0;
+  --mint-border: #c6f0dc;
+  --mint-text: #065f46;
+  --mint-surface: #f0fdf4;
 
-  /* Accent & Action Palettes */
-  --accent-purple: #6366f1;
-  --accent-purple-dark: #4f46e5;
-  --accent-purple-surface: #eef2ff;
-  --accent-purple-gradient: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  --cyan-bg: #e0f2fe;
+  --cyan-border: #bae6fd;
+  --cyan-text: #0369a1;
+  --cyan-surface: #f0f9ff;
 
-  --accent-coral: #f43f5e;
-  --accent-coral-hover: #e11d48;
-  --accent-coral-surface: #fff1f2;
-  --accent-coral-gradient: linear-gradient(135deg, #f43f5e 0%, #fb7185 100%);
+  --peach-bg: #fee8e0;
+  --peach-border: #fed4cb;
+  --peach-text: #9c2a10;
+  --peach-surface: #fff7ed;
 
-  --accent-peach: #fff7ed;
-  --accent-peach-border: #fed7aa;
-  --accent-peach-surface: #fffbf7;
+  --amber-bg: #fef6e0;
+  --amber-border: #fde6a6;
+  --amber-text: #8a5800;
+  --amber-surface: #fffbeb;
 
-  --accent-amber: #f59e0b;
-  --accent-amber-surface: #fef3c7;
-  --accent-amber-text: #92400e;
+  --rose-bg: #fce7f3;
+  --rose-border: #fbcfe8;
+  --rose-text: #9d174d;
 
-  --accent-green: #10b981;
-  --accent-green-surface: #ecfdf5;
-
-  /* Neutrals & Surfaces */
+  /* Neutrals & Dark Contrast Elements */
+  --dark-pill: #111827;
+  --dark-pill-hover: #1f2937;
   --bg-app: #f8fafc;
   --bg-card: #ffffff;
-  --bg-card-subtle: #fbfcfe;
-  --text-main: #0f172a;
+  --text-main: #111827;
   --text-muted: #64748b;
   --text-subtle: #94a3b8;
-  --border-subtle: #e2e8f0;
-  --border-medium: #cbd5e1;
-  --border-focus: #0f766e;
+  --border-subtle: #f1f5f9;
+  --border-medium: #e2e8f0;
 
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "SF Pro Display", "Inter", sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  /* Elevation & Radii */
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.05);
-  --shadow-card: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
-  --shadow-card-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.1), 0 4px 10px -2px rgba(15, 23, 42, 0.05);
-  --shadow-primary: 0 4px 14px rgba(15, 118, 110, 0.28);
-  --shadow-purple: 0 4px 14px rgba(99, 102, 241, 0.28);
-
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  /* Radii & Shadows */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
   --radius-pill: 9999px;
+
+  --shadow-float: 0 12px 36px -4px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  --shadow-card: 0 4px 18px rgba(15, 23, 42, 0.03), 0 1px 3px rgba(15, 23, 42, 0.02);
+  --shadow-pill: 0 4px 14px rgba(17, 24, 39, 0.15);
 }
+
+/* Base Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #f1f5f9;
+  background-image: radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  color: var(--text-main);
+  font: 15px/1.55 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==========================================================================
+   Mobile Phone Chassis (Direct from Reference Image Screens)
+   ========================================================================== */
+
+.app-viewport {
+  width: 100%;
+  max-width: 440px;
+  min-height: 100vh;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-bottom: 96px; /* space for floating bottom nav */
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
+}
+
+@media (min-width: 480px) {
+  body {
+    padding: 24px 16px 40px;
+  }
+  .app-viewport {
+    border-radius: 44px;
+    border: 10px solid #111827;
+    overflow: hidden;
+    min-height: 920px;
+  }
+}
+
+/* Status Bar with Dynamic Island */
+.mobile-status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1.5rem 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 750;
+  color: #111827;
+  background: #ffffff;
+  user-select: none;
+}
+
+.status-notch {
+  width: 88px;
+  height: 20px;
+  background: #111827;
+  border-radius: 20px;
+}
+
+.status-icons {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+}
+
+/* Top App Header (Screen 1 & 5) */
+.app-header {
+  background: #ffffff;
+  padding: 0.75rem 1.35rem 0.65rem;
+}
+
+.brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.user-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.user-avatar-circle {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  border: 1.5px solid var(--border-medium);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+}
+
+.user-greeting {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-greeting .hello-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #111827;
+  letter-spacing: -0.01em;
+}
+
+.user-greeting .sub-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.icon-btn-round {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--border-medium);
+  background: #ffffff;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+}
+
+.icon-btn-round:hover {
+  background: #f8fafc;
+  transform: translateY(-1px);
+}
+
+.icon-btn-round .notif-dot {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1.5px solid #ffffff;
+}
+
+#status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+#status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
+/* Display Title (Screen 4 & 5) */
+.display-title-section {
+  padding: 0.5rem 1.35rem 0.35rem;
+}
+
+.display-title {
+  font-size: 1.85rem;
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  color: #111827;
+  line-height: 1.15;
+}
+
+/* Main Content Area */
+main {
+  padding: 0.35rem 1.35rem 1rem;
+}
+
+/* ==========================================================================
+   Hero Cards (Screen 5 "Heart Health" & Screen 1 "Challenge with Pro Coach")
+   ========================================================================== */
+
+.hero-health-card {
+  background: var(--mint-bg);
+  border: 1.5px solid var(--mint-border);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  margin: 0.65rem 0 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.06);
+}
+
+.hero-health-card.blue-variant {
+  background: var(--cyan-bg);
+  border-color: var(--cyan-border);
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.06);
+}
+
+.hero-health-left {
+  flex: 1;
+  z-index: 2;
+}
+
+.hero-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #ffffff;
+  color: var(--mint-text);
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--mint-border);
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hero-health-card.blue-variant .hero-pill-badge {
+  color: var(--cyan-text);
+  border-color: var(--cyan-border);
+}
+
+.hero-health-left h3 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.25;
+  margin-bottom: 0.3rem;
+}
+
+.hero-health-left p {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+  margin-bottom: 0.85rem;
+  max-width: 220px;
+}
+
+.btn-pill-white {
+  background: #ffffff;
+  color: var(--mint-text);
+  border: 1px solid var(--mint-border);
+  border-radius: var(--radius-pill);
+  padding: 0.45rem 1.15rem;
+  font-size: 0.85rem;
+  font-weight: 750;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  transition: all 0.2s ease;
+}
+
+.hero-health-card.blue-variant .btn-pill-white {
+  color: var(--cyan-text);
+  border-color: var(--cyan-border);
+}
+
+.btn-pill-white:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+.hero-health-right {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.5rem;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.03);
+  flex-shrink: 0;
+  margin-left: 0.5rem;
+}
+
+/* ==========================================================================
+   Two-Column Metric Tiles (Screen 5: Heart pressure 123/80 & Rhythm 67/min)
+   ========================================================================== */
+
+.metrics-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0.85rem 0 1.15rem;
+}
+
+.metric-tile-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  padding: 1.1rem;
+  box-shadow: var(--shadow-card);
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.metric-tile-card:hover {
+  transform: translateY(-1.5px);
+  border-color: #cbd5e1;
+}
+
+.metric-tile-top {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.65rem;
+}
+
+.tile-icon-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.tile-icon-circle.peach { background: var(--peach-bg); color: var(--peach-text); }
+.tile-icon-circle.cyan { background: var(--cyan-bg); color: var(--cyan-text); }
+.tile-icon-circle.mint { background: var(--mint-bg); color: var(--mint-text); }
+.tile-icon-circle.amber { background: var(--amber-bg); color: var(--amber-text); }
+
+.tile-meta-title {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.metric-tile-val {
+  font-size: 1.6rem;
+  font-weight: 850;
+  color: #111827;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.metric-tile-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+/* ==========================================================================
+   Category Circles Strip (Screen 1 "Select exercise type" & Screen 4)
+   ========================================================================== */
+
+.category-strip-label {
+  font-size: 0.85rem;
+  font-weight: 750;
+  color: #111827;
+  margin: 0.5rem 0 0.4rem;
+}
+
+nav#nav.category-circle-strip {
+  display: flex;
+  gap: 0.65rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.35rem 0 0.85rem;
+  margin-bottom: 0.5rem;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
+nav#nav.category-circle-strip::-webkit-scrollbar {
+  display: none;
+}
+
+nav#nav.category-circle-strip button {
+  border: 1.5px solid var(--border-medium);
+  background: #ffffff;
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+  padding: 0.5rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+nav#nav.category-circle-strip button .tab-circle-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+
+nav#nav.category-circle-strip button:hover {
+  border-color: #94a3b8;
+  color: #111827;
+}
+
+nav#nav.category-circle-strip button[aria-current="true"] {
+  background: var(--dark-pill);
+  color: #ffffff;
+  border-color: var(--dark-pill);
+  box-shadow: var(--shadow-pill);
+  transform: translateY(-1px);
+}
+
+nav#nav.category-circle-strip button[aria-current="true"] .tab-circle-icon {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   Family Member Medical Cards (Screen 5 "Doctor Robert Fox" + Screen 1)
+   ========================================================================== */
+
+.member-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin: 1rem 0;
+}
+
+.member-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  box-shadow: var(--shadow-card);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.member-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-float);
+  border-color: #cbd5e1;
+}
+
+.member-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.member-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: var(--amber-bg);
+  border: 1.5px solid var(--amber-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+}
+
+.member-info {
+  flex: 1;
+}
+
+.member-info h4 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #111827;
+}
+
+.member-info p {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.btn-icon-del {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--border-medium);
+  background: #ffffff;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  transition: all 0.2s ease;
+}
+
+.btn-icon-del:hover {
+  background: #fee2e2;
+  color: #ef4444;
+  border-color: #fca5a5;
+}
+
+.stay-pill {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  font-size: 0.78rem;
+  font-weight: 750;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--amber-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.condition-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+
+.condition-badge {
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid transparent;
+}
+
+.condition-badge.bp {
+  background: var(--peach-bg);
+  color: var(--peach-text);
+  border-color: var(--peach-border);
+}
+
+.condition-badge.sugar {
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border-color: var(--amber-border);
+}
+
+.condition-badge.cholesterol {
+  background: #fefce8;
+  color: #854d0e;
+  border-color: #fef08a;
+}
+
+.condition-badge.hemoglobin {
+  background: var(--rose-bg);
+  color: var(--rose-text);
+  border-color: var(--rose-border);
+}
+
+.condition-badge.weight_loss {
+  background: var(--mint-bg);
+  color: var(--mint-text);
+  border-color: var(--mint-border);
+}
+
+/* Member Clinical Grid (Mini Metric Tiles) */
+.member-clinical-box {
+  background: #f8fafc;
+  border: 1px solid var(--border-medium);
+  border-radius: 18px;
+  padding: 0.95rem;
+  margin-top: 0.75rem;
+}
+
+.member-clinical-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.65rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.member-clinical-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem;
+}
+
+.clinical-mini-tile {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 0.55rem 0.35rem;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+}
+
+.clinical-mini-tile .m-val {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 850;
+  color: #111827;
+}
+
+.clinical-mini-tile .m-lbl {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 0.1rem;
+}
+
+.clinical-mini-tile small {
+  display: block;
+  font-size: 0.62rem;
+  color: #94a3b8;
+  margin-top: 0.1rem;
+}
+
+.btn-dark-pill {
+  width: 100%;
+  background: var(--dark-pill);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.65rem 1.25rem;
+  font-size: 0.88rem;
+  font-weight: 750;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-shadow: var(--shadow-pill);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-top: 0.85rem;
+}
+
+.btn-dark-pill:hover {
+  background: var(--dark-pill-hover);
+  transform: translateY(-1.5px);
+}
+
+/* ==========================================================================
+   Condition Picker & Clinical Forms
+   ========================================================================== */
+
+.condition-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.65rem 0 1rem;
+}
+
+.condition-chip {
+  cursor: pointer;
+  background: #ffffff;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-pill);
+  padding: 0.45rem 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #111827;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.condition-chip:hover {
+  border-color: #111827;
+}
+
+.condition-chip input[type="checkbox"] {
+  accent-color: #111827;
+  width: 16px;
+  height: 16px;
+}
+
+/* Cards & Fieldsets */
+.card,
+fieldset {
+  background: #ffffff;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem;
+  margin: 1rem 0;
+  box-shadow: var(--shadow-card);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  background: #f8fafc;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  padding: 0.65rem 0.85rem;
+  font: inherit;
+  font-size: 0.88rem;
+  color: #111827;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #111827;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.1);
+}
+
+button.primary {
+  background: var(--dark-pill);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 0.75rem 1.5rem;
+  font-size: 0.92rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: var(--shadow-pill);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+}
+
+button.primary:hover {
+  background: var(--dark-pill-hover);
+  transform: translateY(-1.5px);
+}
+
+/* ==========================================================================
+   Floating Bottom Navigation Bar (Screen 5 & Screen 6)
+   ========================================================================== */
+
+.bottom-nav-bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 32px);
+  max-width: 400px;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+  border-radius: 36px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: 999;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+  padding: 0 0.5rem;
+}
+
+.bottom-nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  font-size: 1.25rem;
+}
+
+.bottom-nav-item:hover {
+  color: #111827;
+}
+
+.bottom-nav-item.active {
+  background: var(--dark-pill);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(17, 24, 39, 0.25);
+  transform: scale(1.05);
+}
+
+/* ==========================================================================
+   Date Strip & Circular Gauge (Screen 6 "Diagnostics" & Screen 2)
+   ========================================================================== */
+
+.date-strip {
+  display: flex;
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding: 0.5rem 0;
+  scrollbar-width: none;
+  margin: 0.65rem 0 1rem;
+}
+
+.date-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.date-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 68px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-medium);
+  border-radius: 18px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.date-pill .day-name {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.date-pill .day-num {
+  font-size: 1.15rem;
+  font-weight: 850;
+  color: #111827;
+  margin-top: 0.15rem;
+}
+
+.date-pill.active {
+  background: var(--dark-pill);
+  border-color: var(--dark-pill);
+  box-shadow: var(--shadow-pill);
+  transform: translateY(-2px);
+}
+
+.date-pill.active .day-name {
+  color: #94a3b8;
+}
+
+.date-pill.active .day-num {
+  color: #ffffff;
+}
+
+.metric-gauge-card {
+  background: var(--cyan-bg);
+  border: 1.5px solid var(--cyan-border);
+  border-radius: var(--radius-xl);
+  padding: 1.35rem;
+  margin: 1rem 0;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  box-shadow: 0 4px 16px rgba(14, 165, 233, 0.06);
+}
+
+.gauge-circle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  border: 6px solid #0284c7;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.15);
+  flex-shrink: 0;
+}
+
+.gauge-val {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #0369a1;
+  line-height: 1;
+}
+
+.gauge-label {
+  font-size: 0.68rem;
+  font-weight: 750;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-top: 0.15rem;
+}
+
+/* Grocery Grid & Cards */
+.grocery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 0.75rem;
+  margin: 0.85rem 0;
+}
+
+.grocery-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border-medium);
+  border-radius: var(--radius-lg);
+  padding: 0.95rem;
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.grocery-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.grocery-title {
+  font-size: 0.92rem;
+  font-weight: 750;
+  color: #111827;
+}
+
+.stock-pill {
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: #f1f5f9;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 0.25rem;
+}
+
+.need-badge {
+  font-size: 0.72rem;
+  font-weight: 750;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--amber-bg);
+  color: var(--amber-text);
+  border: 1px solid var(--amber-border);
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+}
+
 
 /* Base Reset & Typography */
 * {
