@@ -1,6 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id), val=id=>el(id).value;
-const token=localStorage.getItem('currentHousehold'), prefix='diary-settings/'+token+'/';
+const householdId=localStorage.getItem('householdId'), prefix='diary-settings/'+householdId+'/';
 const fmt=n=>n==null?'Unknown':Number(n).toLocaleString('en-IN',{maximumFractionDigits:1});
 const fields=['age','kg','cm','sex','activity','mode','kcal','deficit'];
 const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());
@@ -9,7 +9,7 @@ let editing=null, submission=crypto.randomUUID(), latest, photoUrl;
 function profile(){return {...Object.fromEntries(fields.map(k=>[k,val(k)])),eligible:el('eligible').checked};}
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 async function api(op,data={}){
-  const res=await fetch('/api/diary/'+op,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({person:val('person'),day:val('day'),...data})});
+  const res=await fetch('/api/diary/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person:val('person'),day:val('day'),...data})});
   const answer=await res.json();if(!res.ok)throw Error(answer.error||'Open the household link to use the diary.');return answer;
 }
 function listen(id,func,event='click'){el(id).addEventListener(event,async()=>{try{el('message').textContent='';await func();}catch(e){el('message').textContent=e.message;}});}
@@ -91,7 +91,7 @@ listen('kirana',async()=>{const t=await api('targets',{profile:profile()});const
 listen('topup',async()=>{const s=staples(),r=await api('grocery_gaps',{...s,profile:profile(),serving_g:Object.fromEntries(s.allowed.map(k=>[k,25])),times_month:12});el('planOut').textContent=r.choices.length?r.choices.map(v=>v.food+' · '+fmt(v.monthly_buy_g)+' g for 12 × 25 g portions (alternatives)').join('\n'):'At least five complete days with known nutrient totals and a gap are needed.';});
 listen('sabzi',async()=>{const r=await api('season',{season:val('season'),rupees_kg:staples().rupees_kg});el('planOut').textContent=r.map(x=>x.food+' · '+fmt(x.weekly_g)+' g/week · '+(x.rupees_kg==null?'price unentered':'₹'+fmt(x.rupees_kg)+'/kg')).join('\n');});
 listen('compare',async()=>{
-  member();const report=JSON.parse(localStorage.getItem('groceries-v1-'+token+'-report')||'null');
+  member();const report=JSON.parse(localStorage.getItem('groceries-v1-'+householdId+'-report')||'null');
   if(!report)throw Error('Import and confirm the report extract on the household Reports screen first.');
   if(!confirm('Compare the report dated '+report.date+' with '+val('person')+'’s food logs?'))return;
   const data=await api('summary',{day:report.date,profile:profile()});

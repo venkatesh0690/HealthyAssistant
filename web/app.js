@@ -16,14 +16,13 @@ const foods = [
 const $ = id => document.getElementById(id);
 const money = paise => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(paise/100);
 const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const token = location.hash.slice(1) || localStorage.getItem('currentHousehold');
-if(token){localStorage.setItem('currentHousehold',token);history.replaceState(null,'',location.pathname);}
-const storageKey = 'groceries-v1-'+token;
+const householdId = localStorage.getItem('householdId');
+const storageKey = 'groceries-v1-'+householdId;
 let state = JSON.parse(localStorage.getItem(storageKey) || '{"rows":{},"pending":{}}');
 const save = () => localStorage.setItem(storageKey,JSON.stringify(state));
-const get = key => key in state.pending ? state.pending[key].value : state.rows[key]?.[1];
+const get = key => Object.hasOwn(state.pending,key) ? state.pending[key].value : state.rows[key]?.[1];
 const keys = () => Object.keys({...state.rows,...state.pending});
-let active='Household', syncing=false, blocked=false;
+let active='Household', syncing=false, blocked=false, expired=false;
 const date=new Date();
 $('month').value = date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');
 const month=()=>$('month').value;
@@ -43,14 +42,15 @@ function write(key,value){
   save();sync();
 }
 async function sync(){
-  if(syncing || !token)return;
+  if(syncing || !householdId)return;
   syncing=true;
-  const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+  const headers={'Content-Type':'application/json'};
   try{
     for(const key of Object.keys(state.pending)){
       const change=state.pending[key];
       if(change.conflict)continue;
       const res=await fetch('/api',{method:'POST',headers,body:JSON.stringify({key,...change})});
+      if(res.status===403)expired=true;
       if(!res.ok && res.status!==409)throw Error('sync');
       const row=await res.json();
       state.rows[key]=row;
@@ -60,10 +60,11 @@ async function sync(){
       save();
     }
     const res=await fetch('/api',{headers});
+    if(res.status===403)expired=true;
     if(!res.ok)throw Error('sync');
     const rows=await res.json();
     const changed=JSON.stringify(rows)!==JSON.stringify(state.rows);
-    state.rows=rows;save();blocked=false;
+    state.rows=rows;save();blocked=false;expired=false;
     if(changed && !document.activeElement?.matches('input,select'))render();
   }catch{blocked=true;}
   finally{syncing=false;status();}
@@ -71,7 +72,7 @@ async function sync(){
 }
 function status(){
   const pending=Object.keys(state.pending);
-  $('status').textContent=!token?'Open the household link to sync':blocked||!navigator.onLine?'Offline · saved on device':pending.length?'Saved on device · sync pending':'Synced';
+  $('status').textContent=expired?'Session ended · reopen the private household link':!householdId?'Open the household link to sync':blocked||!navigator.onLine?'Offline · saved on device':pending.length?'Saved on device · sync pending':'Synced';
   $('conflicts').innerHTML=pending.filter(k=>state.pending[k].conflict).map(k=>`<div class="warn">Two devices edited ${escapeHtml(k)}. Your edit: ${escapeHtml(JSON.stringify(get(k)))}. Synced edit: ${escapeHtml(JSON.stringify(state.rows[k][1]))}. <button data-local="${escapeHtml(k)}">Use mine</button> <button data-remote="${escapeHtml(k)}">Use synced</button></div>`).join('');
 }
 $('conflicts').onclick=e=>{
@@ -105,7 +106,7 @@ function pantry(){
   return `<h2>Pantry stock</h2><p>Enter the amount on hand, including any purchases. Enter zero when an item runs out.</p><div class="card">${foods.map(f=>{
     const units=f.unit==='g'?['g','kg']:f.unit==='ml'?['ml','L']:['pcs'];
     const rec=get('stock/'+f.id),unit=rec?.unit||f.unit;
-    return `<form class="row" data-stock="${f.id}"><div>${foodName(f)}<small>On hand · ${stock(f)} ${f.unit}</small></div><div class="actions">${input('Quantity','qty-'+f.id,stock(f)/(unit==='kg'||unit==='L'?1000:1),`type="number" min="0" max="999999" step="${f.unit==='pcs'?'1':'.001'}" required`)}${choice('Unit','unit-'+f.id,units,unit)}<button>Save</button></div></form>`;
+    return `<form class="row" data-stock="${f.id}"><div>${foodName(f)}<small>On hand · ${escapeHtml(stock(f))} ${f.unit}</small></div><div class="actions">${input('Quantity','qty-'+f.id,stock(f)/(unit==='kg'||unit==='L'?1000:1),`type="number" min="0" max="999999" step="${f.unit==='pcs'?'1':'.001'}" required`)}${choice('Unit','unit-'+f.id,units,unit)}<button>Save</button></div></form>`;
   }).join('')}</div><button class="primary" id="generate">Generate monthly list</button>`;
 }
 function plan(){
@@ -113,7 +114,7 @@ function plan(){
   const sum=total(plan.lines),budget=Math.round(monthlyBudget()*100);
   return `<h2>Monthly plan</h2><div class="stat">${money(sum)}</div><p>Illustrative prices · adjust packs to fit your budget.</p>${sum>budget?`<p class="warn">Over budget by ${money(sum-budget)}. Review pack quantities below.</p>`:''}<div class="card">${foods.filter(f=>plan.lines[f.id]).map(f=>{
     const l=plan.lines[f.id];
-    return `<div class="row"><div>${foodName(f)}<small>Need ${l.needed} ${f.unit} · ${f.pack} ${f.unit}/pack at ${money(f.price*100)}</small></div>${input('Planned packs','plan-'+f.id,l.count,`type="number" min="0" max="9999" step="1" data-plan="${f.id}" required`)}<strong>${money(l.count*f.price*100)}</strong></div>`;
+    return `<div class="row"><div>${foodName(f)}<small>Need ${escapeHtml(l.needed)} ${f.unit} · ${f.pack} ${f.unit}/pack at ${money(f.price*100)}</small></div>${input('Planned packs','plan-'+f.id,l.count,`type="number" min="0" max="9999" step="1" data-plan="${f.id}" required`)}<strong>${money(l.count*f.price*100)}</strong></div>`;
   }).join('')}</div><button id="generate">Regenerate with current preferences</button>`;
 }
 function monthlyPurchases(){return foods.filter(f=>purchase(f.id).count>0);}
@@ -123,13 +124,13 @@ function shopping(){
   const items=foods.filter(f=>plan.lines[f.id]?.count || purchase(f.id).count);
   return `<h2>Shopping list</h2><p>Known basket total <strong>${money(spend())}</strong> · enter the actual price per pack.</p>${[...new Set(items.map(f=>f.aisle))].map(aisle=>`<section class="card"><h3>${aisle}</h3>${items.filter(f=>f.aisle===aisle).map(f=>{
     const p=purchase(f.id),planned=plan.lines[f.id]?.count||0;
-    return `<div class="row"><label class="check"><input type="checkbox" aria-label="Buy all ${f.name}" data-check="${f.id}" ${planned>0 && p.count>=planned?'checked':''}><span>${foodName(f)}<small>${planned} planned · ${f.pack} ${f.unit}/pack</small></span></label><div class="actions">${input('Packs bought','bought-'+f.id,p.count,`type="number" min="0" max="9999" required data-buy="${f.id}"`)}${input('₹ per pack','price-'+f.id,p.price===null?'':p.price/100,`type="number" min="0" max="999999" step=".01" data-price="${f.id}"`)}</div></div>`;
+    return `<div class="row"><label class="check"><input type="checkbox" aria-label="Buy all ${f.name}" data-check="${f.id}" ${planned>0 && p.count>=planned?'checked':''}><span>${foodName(f)}<small>${escapeHtml(planned)} planned · ${f.pack} ${f.unit}/pack</small></span></label><div class="actions">${input('Packs bought','bought-'+f.id,p.count,`type="number" min="0" max="9999" required data-buy="${f.id}"`)}${input('₹ per pack','price-'+f.id,p.price===null?'':p.price/100,`type="number" min="0" max="999999" step=".01" data-price="${f.id}"`)}</div></div>`;
   }).join('')}</section>`).join('')}`;
 }
 function review(){
   const plan=get(planKey()),items=monthlyPurchases(),missing=items.filter(f=>purchase(f.id).price===null);
   const stats=[['Original estimate',money(plan?.original||0)],['Actual spend with known prices',money(spend())],['Remaining budget'+(missing.length?' (provisional)':''),money(Math.round(monthlyBudget()*100)-spend())]];
-  return `<h2>Trip review</h2><div class="grid">${stats.map(([l,v])=>`<div class="card">${l}<div class="stat">${v}</div></div>`).join('')}</div>${missing.length?`<p class="warn">Price missing for ${missing.map(f=>f.name).join(', ')}.</p>`:''}<h3>Purchased</h3>${items.map(f=>`<p>${f.name} · ${purchase(f.id).count} pack(s) · ${purchase(f.id).price===null?'Price missing':money(purchase(f.id).count*purchase(f.id).price)}</p>`).join('')||'<p>No purchases yet.</p>'}<h3>Still on the list</h3>${foods.filter(f=>(plan?.lines[f.id]?.count||0)>purchase(f.id).count).map(f=>`<p>${f.name} · ${plan.lines[f.id].count-purchase(f.id).count} pack(s)</p>`).join('')||'<p>No outstanding packs.</p>'}<button data-tab="Shopping">Correct a purchase</button>`;
+  return `<h2>Trip review</h2><div class="grid">${stats.map(([l,v])=>`<div class="card">${l}<div class="stat">${v}</div></div>`).join('')}</div>${missing.length?`<p class="warn">Price missing for ${missing.map(f=>f.name).join(', ')}.</p>`:''}<h3>Purchased</h3>${items.map(f=>`<p>${f.name} · ${escapeHtml(purchase(f.id).count)} pack(s) · ${purchase(f.id).price===null?'Price missing':money(purchase(f.id).count*purchase(f.id).price)}</p>`).join('')||'<p>No purchases yet.</p>'}<h3>Still on the list</h3>${foods.filter(f=>(plan?.lines[f.id]?.count||0)>purchase(f.id).count).map(f=>`<p>${f.name} · ${plan.lines[f.id].count-purchase(f.id).count} pack(s)</p>`).join('')||'<p>No outstanding packs.</p>'}<button data-tab="Shopping">Correct a purchase</button>`;
 }
 function reports(){
   const record=JSON.parse(localStorage.getItem(storageKey+'-report') || 'null');
