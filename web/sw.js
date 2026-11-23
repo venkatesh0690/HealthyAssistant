@@ -1,7 +1,7 @@
-const cacheName = 'healthy-grocery-v3';
-const files = ['/', '/app.js', '/style.css', '/nutrition.js', '/nutrition-ui.js'];
+const cacheName = 'healthy-grocery-v4';
+const files = ['/', '/access.js', '/app.js', '/style.css', '/nutrition.js', '/nutrition-ui.js'];
 self.addEventListener('install', event => event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)).then(() => self.skipWaiting())));
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', event => event.waitUntil((async()=>{for(const key of await caches.keys())if(/^healthy-grocery-v[0-9]+$/.test(key)&&key!==cacheName)await caches.delete(key);await self.clients.claim();})()));
 self.addEventListener('fetch', event => {
   if (event.request.method === 'GET' && files.includes(new URL(event.request.url).pathname)) {
     event.respondWith(caches.open(cacheName).then(cache => cache.match(event.request)).then(hit => hit || fetch(event.request)));
