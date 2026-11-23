@@ -1,6 +1,6 @@
 # Using the local nutrition services
 
-Use JSON POST to /api/diary/{action} on the running local server with the same household bearer token as the original /api. In the diary page’s developer console, the local api function already supplies the token, member and selected calendar date. Examples below are read-only unless the action explicitly saves or logs. The normal interface handles day-to-day logging. Service-only examples cover the other workflows.
+Use JSON POST to /api/diary/{action} on the running local server with the same household bearer token as the original /api. In the diary page’s developer console, the local api function uses the same-origin HttpOnly session cookie and supplies the member and selected calendar date. Examples below are read-only unless the action explicitly saves or logs. The normal interface handles day-to-day logging. Service-only examples cover the other workflows.
 
 ~~~js
 await api('parse',{text:'2 phulka, ek katori toor dal, thoda dahi'})
