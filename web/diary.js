@@ -3,10 +3,15 @@ const el=id=>document.getElementById(id), val=id=>el(id).value;
 const householdId=localStorage.getItem('householdId')||'local', prefix='diary-settings/'+householdId+'/';
 const fmt=n=>n==null?'Unknown':Number(n).toLocaleString('en-IN',{maximumFractionDigits:1});
 const fields=['age','kg','cm','sex','activity','mode','kcal','deficit'];
+const conditionFields=['weight_loss','bp','sugar','cholesterol','hemoglobin'];
 const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());
 el('day').value=today.toISOString().slice(0,10);
 let editing=null, submission=crypto.randomUUID(), latest, photoUrl;
-function profile(){return {...Object.fromEntries(fields.map(k=>[k,val(k)])),eligible:el('eligible').checked};}
+function profile(){
+  const p={...Object.fromEntries(fields.map(k=>[k,val(k)])),eligible:el('eligible').checked};
+  for(const c of conditionFields)if(el(c))p[c]=el(c).checked;
+  return p;
+}
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
 function renderDateStrip(){
   const strip=el('dateStrip');if(!strip)return;strip.replaceChildren();
@@ -89,7 +94,28 @@ async function dashboard(){
   for(const tip of hints.tips)root.append(node('p',tip));root.append(node('small','Logged water '+fmt(hints.water_ml)+' ml'));
   el('complete').checked=latest.complete;
 }
-function loadMember(){el('labOut').textContent='';reset();latest=null;el('dash').replaceChildren();el('saved').replaceChildren();el('shopping').textContent='';el('complete').checked=false;const p=JSON.parse(localStorage.getItem(prefix+val('person'))||'{}');for(const k of fields)el(k).value=p[k]??(k==='deficit'?0:el(k).tagName==='SELECT'?el(k).options[0].value:'');el('eligible').checked=!!p.eligible;}
+function loadMember(){
+  el('labOut').textContent='';reset();latest=null;el('dash').replaceChildren();el('saved').replaceChildren();el('shopping').textContent='';el('complete').checked=false;
+  const p=JSON.parse(localStorage.getItem(prefix+val('person'))||'{}');
+  for(const k of fields)el(k).value=p[k]??(k==='deficit'?0:el(k).tagName==='SELECT'?el(k).options[0].value:'');
+  el('eligible').checked=!!p.eligible;
+  for(const c of conditionFields)if(el(c))el(c).checked=!!p[c];
+  try{
+    const fam=JSON.parse(localStorage.getItem('healthyassistant-family-members')||'{}');
+    const matched=Object.values(fam).find(m=>m.name&&m.name.toLowerCase()===val('person').trim().toLowerCase());
+    if(matched){
+      if(!p.age&&matched.age)el('age').value=matched.age;
+      if(!p.kg&&matched.kg)el('kg').value=matched.kg;
+      if(!p.cm&&matched.cm)el('cm').value=matched.cm;
+      if(!p.sex&&matched.sex)el('sex').value=matched.sex;
+      if(matched.conditions){
+        for(const c of conditionFields){
+          if(el(c)&&p[c]===undefined)el(c).checked=matched.conditions.includes(c);
+        }
+      }
+    }
+  }catch(_){}
+}
 listen('person',loadMember,'change');listen('day',()=>{reset();return dashboard();},'change');
 listen('refresh',dashboard);listen('parse',async()=>{const rows=await api('parse',{text:val('entry')});el('rows').replaceChildren();rows.forEach(i=>row(i.food||i.text,i.grams,i.assumption||'Choose a matching food'));});
 listen('add',()=>row());listen('log',()=>log(items()));listen('saveMeal',async()=>{member();if(!val('savedName').trim())throw Error('Name this meal first.');await api('save',{name:val('savedName'),items:items()});await saved();});
@@ -101,6 +127,19 @@ listen('labelCheck',async()=>{el('labelResult').textContent=JSON.stringify(await
 listen('custom',async()=>{const l=await label();const r=await api('custom',{name:val('customName'),per100:l.per100,source:'User-confirmed label'+(l.estimated.length?' · estimated '+l.estimated.join(', '):'')});row(r.food,val('eaten'));});
 listen('fill',async()=>{await dashboard();const gaps=Object.fromEntries(['protein','fiber','calcium','magnesium'].map(k=>[k,latest.metrics[k].remaining||0]));const opts=await api('recommend',{gaps});el('shopping').textContent=opts.length?opts.map(x=>x.food+' · '+fmt(x.grams)+' g').join('\n'):'No matching pantry option with recorded stock and known gaps.';});
 listen('recon',async()=>{const r=await api('reconcile');el('shopping').textContent=r.scope+'\n'+['kcal','protein','fiber','calcium','magnesium'].map(k=>k+' · purchased '+fmt(r.purchased[k])+' · logged at home '+fmt(r.home[k])+' · away '+fmt(r.away[k])).join('\n');});
+try{
+  const famList=el('familyMembers');
+  if(famList){
+    famList.replaceChildren();
+    const fam=JSON.parse(localStorage.getItem('healthyassistant-family-members')||'{}');
+    for(const m of Object.values(fam)){
+      if(m.name){
+        const opt=node('option');opt.value=m.name;opt.textContent=m.name+(m.age?' ('+m.age+'y)':'');
+        famList.append(opt);
+      }
+    }
+  }
+}catch(_){}
 el('person').value=localStorage.getItem(prefix+'last')||'';loadMember();renderDateStrip();
 listen('updateLinkBtn',async()=>{
   const link=prompt('Enter your household invitation link or token:',location.href);

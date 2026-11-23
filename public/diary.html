@@ -43,7 +43,7 @@
         <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.92rem;">Code-mixed natural meal logging, daily macro & micronutrient intelligence</p>
       </div>
       <div class="row" style="padding: 0; border: none; gap: 0.75rem; align-items: flex-end;">
-        <label>Household member<input id="person" maxlength="60" placeholder="Nickname"></label>
+        <label>Household member<input id="person" list="familyMembers" maxlength="60" placeholder="Nickname"><datalist id="familyMembers"></datalist></label>
         <label>Log date<input type="date" id="day"></label>
         <button id="updateLinkBtn" type="button" style="font-size: 0.85rem; padding: 0.45rem 0.85rem; border-radius: var(--radius-pill); background: var(--primary-surface); color: var(--primary-dark); border: 1px solid rgba(15,118,110,0.25);">🔗 Update Link</button>
       </div>
@@ -81,11 +81,21 @@
         <label>Daily deficit, kcal<input type="number" id="deficit" value="0"></label>
       </div>
       <div style="margin: 1rem 0;">
+        <label style="font-weight: 700; margin-bottom: 0.5rem; display: block; color: var(--text-main);">🩺 Health conditions & clinical targets</label>
+        <div class="condition-picker">
+          <label class="condition-chip"><input type="checkbox" id="weight_loss"> 📉 Weight Loss (High Protein & Deficit)</label>
+          <label class="condition-chip"><input type="checkbox" id="bp"> 🩺 Blood Pressure (Low Sodium ≤1500mg, High Potassium)</label>
+          <label class="condition-chip"><input type="checkbox" id="sugar"> 🩸 Sugar / Diabetes (Low Added Sugar, Fiber ≥38g)</label>
+          <label class="condition-chip"><input type="checkbox" id="cholesterol"> 🫀 Cholesterol (Low Sat Fat, Fiber ≥35g)</label>
+          <label class="condition-chip"><input type="checkbox" id="hemoglobin"> 🩸 Hemoglobin / Anemia (Elevated Iron ≥29mg, Vit-C)</label>
+        </div>
+      </div>
+      <div style="margin: 1rem 0;">
         <label class="check">
           <input type="checkbox" id="eligible"> I am an adult aged 19–100, neither pregnant nor breastfeeding, without a therapeutic diet or eating disorder.
         </label>
       </div>
-      <button class="primary" id="refresh">Show my dashboard</button>
+      <button class="primary btn-orange" id="refresh">Show my dashboard</button>
     </details>
 
     <div class="card">
@@ -93,7 +103,7 @@
       <p>Describe your meal in everyday terms (e.g. <em>"2 idli, oka cup sambar, konchem palli chutney"</em>)</p>
       <textarea id="entry" rows="2" placeholder="2 idli, oka cup sambar, konchem palli chutney"></textarea>
       <div style="margin: 0.65rem 0;">
-        <button class="primary" id="parse">✨ Review portions</button>
+        <button class="primary btn-orange" id="parse">✨ Review portions</button>
       </div>
       <details>
         <summary>📷 Use a meal photo</summary>
@@ -123,7 +133,7 @@
         <label>Water, ml<input type="number" id="water" value="0" min="0"></label>
       </div>
       <div style="margin-top: 1rem;">
-        <button class="primary" id="log">Confirm and log meal</button>
+        <button class="primary btn-orange" id="log">Confirm and log meal</button>
       </div>
       <details style="margin-top: 1rem;">
         <summary>⚡ One-tap meals</summary>

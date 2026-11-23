@@ -50,8 +50,27 @@ def targets(p):
     gap=number(p.get('deficit',0),0,500)
     energy=number(baseline,1)-gap
     if energy<1500 or energy>5000 or (gap and kg/(cm/100)**2<18.5): raise ValueError('Energy goal outside supported planning range')
-    goals=dict(kcal=energy,protein=.83*kg,carbs=energy*.5/4,fat=energy*.25/9,fiber=energy*14/1000,calcium=1000,magnesium=440 if male else 370,iron=19 if male else 29,zinc=17 if male else 13,folate=300 if male else 220,vitamin_a=1000 if male else 840,vitamin_c=80 if male else 65,vitamin_d=15,b12=2.2,potassium=3510,sodium=2000,added_sugar=energy*.1/4)
-    return dict(bmr=bmr,tdee=tdee,reference_kcal=ref,bmi=kg/(cm/100)**2,goals=goals,ceilings=['sodium','added_sugar'])
+    conds = p.get('conditions') or []
+    has_bp = 'bp' in conds or p.get('has_bp') is True or p.get('bp') is True
+    has_sugar = 'sugar' in conds or p.get('has_sugar') is True or p.get('sugar') is True
+    has_cholesterol = 'cholesterol' in conds or p.get('has_cholesterol') is True or p.get('cholesterol') is True
+    has_hemoglobin = 'hemoglobin' in conds or p.get('has_hemoglobin') is True or p.get('hemoglobin') is True
+    has_weight_loss = 'weight_loss' in conds or p.get('weight_loss') is True
+
+    prot = 1.1 * kg if has_weight_loss else .83 * kg
+    carb = energy * .45 / 4 if (has_sugar or has_weight_loss) else energy * .5 / 4
+    fat = energy * .20 / 9 if has_cholesterol else energy * .25 / 9
+    fib = max(38, energy * 14 / 1000) if has_sugar else (max(35, energy * 14 / 1000) if has_cholesterol else (max(32, energy * 14 / 1000) if has_weight_loss else energy * 14 / 1000))
+    sod = 1500 if has_bp else 2000
+    pot = 4000 if has_bp else 3510
+    mag = max(420, 440 if male else 370) if has_bp else (440 if male else 370)
+    iron = 29 if has_hemoglobin else (19 if male else 29)
+    vit_c = 100 if has_hemoglobin else (80 if male else 65)
+    sugar = 15 if has_sugar else energy * .1 / 4
+
+    goals=dict(kcal=energy,protein=prot,carbs=carb,fat=fat,fiber=fib,
+calcium=1000,magnesium=mag,iron=iron,zinc=17 if male else 13,folate=300 if male else 220,vitamin_a=1000 if male else 840,vitamin_c=vit_c,vitamin_d=15,b12=2.2,potassium=pot,sodium=sod,added_sugar=sugar)
+    return dict(bmr=bmr,tdee=tdee,reference_kcal=ref,bmi=kg/(cm/100)**2,goals=goals,ceilings=['sodium','added_sugar'],stay_days=p.get('stay_days', 30))
 
 def parse(text, profiles, imported_aliases=None,calibrations=None):
     result=[]

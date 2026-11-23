@@ -22,4 +22,21 @@ assert.ok(all[1]>=t.goals[1]&&all[4]>=t.goals[4]&&all[5]>=t.goals[5]);
 assert.ok(!('01116' in N.suggest(t,['01116'])));
 assert.deepEqual(Object.keys(N.suggest(t,N.foods.map(f=>f.id))),[]);
 assert.equal(N.totals({'20445':200})[0],260);
+
+// Clinical health conditions & stay duration tests
+const clinicalPerson = {
+  age: 45, kg: 70, cm: 170, sex: 'Male', activity: 1.55, eligible: true,
+  mode: 'Estimate maintenance', deficit: 300, stayDays: 18,
+  conditions: ['weight_loss', 'bp', 'sugar', 'cholesterol', 'hemoglobin']
+};
+const ct = N.targets(clinicalPerson);
+assert.equal(ct.stayDays, 18);
+assert.equal(ct.goals[1], 77); // 1.1 * 70 for weight loss
+assert.ok(ct.goals[4] >= 38); // Fiber for sugar/diabetes
+assert.ok(ct.goals[5] >= 420); // Magnesium for BP
+assert.ok(ct.goals[6] >= 1200); // Calcium for BP
+assert.ok(ct.goals[7] >= 29); // Iron for hemoglobin/anemia
+assert.ok(ct.goals[8] >= 3800); // Potassium for BP
+
 console.log('Synthetic profile:',JSON.stringify({target:t.energy,grams,totals:all.map(v=>Number(v.toFixed(1)))}));
+console.log('Clinical conditions & stay duration tests passed!');

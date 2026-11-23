@@ -76,6 +76,15 @@ class Diary(unittest.TestCase):
     def test_40_ifct(self):
         _,_,v=normalized('ifct',{'id':'fixture','name':'example','Mg':'0.1','Fe':'ND'},{'id':'id','name':'name','columns':{'magnesium':['Mg','g'],'iron':['Fe','mg']}})
         self.assertEqual(v,{'magnesium':100})
+    def test_41_clinical_conditions_and_stay(self):
+        cp = dict(P, conditions=['bp', 'sugar', 'cholesterol', 'hemoglobin', 'weight_loss'], stay_days=15)
+        res = targets(cp)
+        self.assertEqual(res['stay_days'], 15)
+        self.assertEqual(res['goals']['sodium'], 1500)
+        self.assertEqual(res['goals']['potassium'], 4000)
+        self.assertEqual(res['goals']['protein'], 1.1 * cp['kg'])
+        self.assertGreaterEqual(res['goals']['fiber'], 38)
+        self.assertEqual(res['goals']['iron'], 29)
 def regional(row):
     def test(self):
         items=[dict(food=f,grams=float(g)) for f,g in (s.split(':') for s in row['portions'].split(','))]

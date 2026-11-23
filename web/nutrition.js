@@ -29,9 +29,42 @@ const Nutrition = (() => {
     const gap=p.mode==='My final calorie target'?maintenance-energy:p.deficit;
     if(!Number.isFinite(energy)||!Number.isFinite(gap)||energy<1500||energy>5000||gap>500||(gap>0 && bmi<18.5))
       throw Error('This planner supports 1,500–5,000 kcal/day and deficits up to 500 kcal/day. A deficit is unavailable at BMI below 18.5. Check the inputs or ask a dietitian for an individual target.');
-    return {bmi,maintenance,baseline,gap,energy,goals:[energy,.8*p.kg,energy*.45/4,energy*.20/9,
-      male?(p.age>50?30:38):(p.age>50?21:25),male?(p.age>30?420:400):(p.age>30?320:310),
-      p.age>70||(!male&&p.age>50)?1200:1000,(!male&&p.age<=50?18:8)*(p.vegetarian?1.8:1),male?3400:2600]};
+    const conds = p.conditions || [];
+    const hasBP = conds.includes('bp') || p.has_bp === true;
+    const hasSugar = conds.includes('sugar') || p.has_sugar === true;
+    const hasCholesterol = conds.includes('cholesterol') || p.has_cholesterol === true;
+    const hasHemoglobin = conds.includes('hemoglobin') || p.has_hemoglobin === true;
+    const hasWeightLoss = conds.includes('weight_loss') || p.weight_loss === true;
+
+    let protGoal = .8 * p.kg;
+    if (hasWeightLoss) protGoal = Math.max(protGoal, 1.1 * p.kg);
+
+    let carbGoal = (hasSugar || hasWeightLoss) ? energy * .40 / 4 : energy * .45 / 4;
+    let fatGoal = hasCholesterol ? Math.min(energy * .18 / 9, energy * .20 / 9) : energy * .20 / 9;
+
+    let fiberGoal = male ? (p.age > 50 ? 30 : 38) : (p.age > 50 ? 21 : 25);
+    if (hasSugar) fiberGoal = Math.max(fiberGoal, 38);
+    if (hasCholesterol) fiberGoal = Math.max(fiberGoal, 35);
+    if (hasWeightLoss) fiberGoal = Math.max(fiberGoal, 32);
+
+    let magGoal = male ? (p.age > 30 ? 420 : 400) : (p.age > 30 ? 320 : 310);
+    if (hasBP) magGoal = Math.max(magGoal, 420);
+
+    let calGoal = p.age > 70 || (!male && p.age > 50) ? 1200 : 1000;
+    if (hasBP) calGoal = Math.max(calGoal, 1200);
+
+    let ironGoal = (!male && p.age <= 50 ? 18 : 8) * (p.vegetarian ? 1.8 : 1);
+    if (hasHemoglobin) ironGoal = Math.max(ironGoal, 29);
+
+    let potGoal = male ? 3400 : 2600;
+    if (hasBP) potGoal = Math.max(potGoal, 3800);
+
+    return {
+      bmi, maintenance, baseline, gap, energy,
+      stayDays: p.stayDays || 30,
+      conditions: conds,
+      goals: [energy, protGoal, carbGoal, fatGoal, fiberGoal, magGoal, calGoal, ironGoal, potGoal]
+    };
   }
   function totals(portions){
     return metrics.map((_,i)=>foods.reduce((s,f)=>s+(portions[f.id]||0)*f.n[i]/100,0));
