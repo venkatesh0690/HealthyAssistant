@@ -6,7 +6,7 @@ import os
 import secrets
 import sqlite3
 import sys
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 from http.cookies import SimpleCookie, CookieError
 from threading import BoundedSemaphore
 from security import SESSION_SECONDS, session_cookie, valid_cookie, validate_record
@@ -172,20 +172,39 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(403, {"error":"Session ended. Reopen the private household link."})
         return False
 
+    def get_request_path(self):
+        orig = self.headers.get('x-matched-path') or self.headers.get('x-forwarded-uri') or self.headers.get('x-original-url')
+        if orig:
+            return urlsplit(orig).path
+        raw = urlsplit(self.path)
+        qs = parse_qs(raw.query)
+        if '__path__' in qs and qs['__path__']:
+            return qs['__path__'][0]
+        path = raw.path
+        if path == "/api/index.py":
+            return "/api"
+        if path.startswith("/api/index.py/"):
+            return "/api/" + path[len("/api/index.py/"):]
+        return path
+
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
-        path = urlsplit(self.path).path
+        path = self.get_request_path()
         if path == "/api":
             if self.authorized():
                 with database() as db:
                     self.reply(200, {k: [rev, json.loads(v)] for k, v, rev in db.execute("SELECT k, v, revision FROM records")})
             return
         name = path.removeprefix("/")
+        if name.startswith("web/"):
+            name = name[4:]
         if name not in ASSETS:
             return self.reply(404, {'error': 'Not found'})
         file = ROOT / "web" / (name or "index.html")
+        if not file.is_file():
+            file = ROOT / "public" / (name or "index.html")
         if not file.is_file():
             return self.reply(404, {'error': 'Not found'})
         suffix = file.suffix[1:] if file.suffix else 'html'
@@ -201,7 +220,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(405, {'error': 'Method not allowed'}, headers={'Allow': 'GET, POST, HEAD'})
 
     def do_POST(self):
-        path = urlsplit(self.path).path
+        path = self.get_request_path()
         if path == '/api/session':
             if not self.bearer():
                 return self.reply(403, {'error':'Reopen the private household link.'})
