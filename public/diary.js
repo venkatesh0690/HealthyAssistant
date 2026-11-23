@@ -8,6 +8,21 @@ el('day').value=today.toISOString().slice(0,10);
 let editing=null, submission=crypto.randomUUID(), latest, photoUrl;
 function profile(){return {...Object.fromEntries(fields.map(k=>[k,val(k)])),eligible:el('eligible').checked};}
 function node(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;}
+function renderDateStrip(){
+  const strip=el('dateStrip');if(!strip)return;strip.replaceChildren();
+  const current=new Date(val('day')||today.toISOString().slice(0,10));
+  const dayNames=['S','M','T','W','T','F','S'];
+  for(let i=-3;i<=3;i++){
+    const d=new Date(current);d.setDate(current.getDate()+i);
+    const iso=d.toISOString().slice(0,10);
+    const pill=node('div');pill.className='date-pill'+(iso===val('day')?' active':'');
+    const name=node('span',dayNames[d.getDay()]);name.className='day-name';
+    const num=node('span',String(d.getDate()));num.className='day-num';
+    pill.append(name,num);
+    pill.onclick=async()=>{el('day').value=iso;renderDateStrip();if(val('person').trim()){try{await dashboard();}catch(e){el('message').textContent=e.message;}}};
+    strip.append(pill);
+  }
+}
 async function api(op,data={}){
   const res=await fetch('/api/diary/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({person:val('person'),day:val('day'),...data})});
   const answer=await res.json();if(!res.ok)throw Error(answer.error||'Open the household link to use the diary.');return answer;
@@ -36,7 +51,15 @@ async function saved(){
 async function dashboard(){
   member();await saved();latest=await api('summary',{profile:profile()});
   localStorage.setItem(prefix+val('person'),JSON.stringify(profile()));localStorage.setItem(prefix+'last',val('person'));
+  renderDateStrip();
   const root=el('dash');root.replaceChildren();
+  const kcalMetric=latest.metrics.kcal;
+  if(kcalMetric){
+    const hero=node('div');hero.className='metric-gauge-card';
+    const pct=Math.min(100,Math.round(kcalMetric.percent||0));
+    hero.innerHTML=`<div class="gauge-circle" style="background: radial-gradient(circle, var(--accent-purple-surface) 58%, transparent 59%), conic-gradient(var(--accent-purple) 0% ${pct}%, #E2E8F0 ${pct}% 100%);"><span class="gauge-val">${fmt(kcalMetric.consumed)}</span><span class="gauge-label">kcal</span></div><div><h3 style="margin:0 0 0.25rem; font-size:1.25rem;">Daily Energy Intake</h3><p style="margin:0 0 0.5rem; color:var(--text-muted);">Target: <strong>${fmt(kcalMetric.target)} kcal</strong> · Remaining: <strong>${fmt(kcalMetric.remaining)} kcal</strong> (${pct}%)</p><span class="stock-pill" style="background:var(--accent-purple-surface); color:var(--accent-purple-dark); border-color:rgba(99,102,241,0.25);">${pct>=100?'Goal Reached':'Active Progress'}</span></div>`;
+    root.append(hero);
+  }
   const macro=node('div'),micro=node('details'),grid=node('div');macro.className=grid.className='metrics';micro.append(node('summary','Essential minerals and vitamins'),grid);
   for(const [k,r] of Object.entries(latest.metrics)){
     const limit=['sodium','added_sugar'].includes(k);const box=node('details');box.append(node('summary',k.replaceAll('_',' ')+' · '+fmt(r.consumed)+' '+r.unit));
@@ -78,7 +101,7 @@ listen('labelCheck',async()=>{el('labelResult').textContent=JSON.stringify(await
 listen('custom',async()=>{const l=await label();const r=await api('custom',{name:val('customName'),per100:l.per100,source:'User-confirmed label'+(l.estimated.length?' · estimated '+l.estimated.join(', '):'')});row(r.food,val('eaten'));});
 listen('fill',async()=>{await dashboard();const gaps=Object.fromEntries(['protein','fiber','calcium','magnesium'].map(k=>[k,latest.metrics[k].remaining||0]));const opts=await api('recommend',{gaps});el('shopping').textContent=opts.length?opts.map(x=>x.food+' · '+fmt(x.grams)+' g').join('\n'):'No matching pantry option with recorded stock and known gaps.';});
 listen('recon',async()=>{const r=await api('reconcile');el('shopping').textContent=r.scope+'\n'+['kcal','protein','fiber','calcium','magnesium'].map(k=>k+' · purchased '+fmt(r.purchased[k])+' · logged at home '+fmt(r.home[k])+' · away '+fmt(r.away[k])).join('\n');});
-el('person').value=localStorage.getItem(prefix+'last')||'';loadMember();
+el('person').value=localStorage.getItem(prefix+'last')||'';loadMember();renderDateStrip();
 api('catalog').then(c=>c.foods.forEach(f=>{const opt=node('option');opt.value=f;opt.label=c.sources[f][0];el('foods').append(opt);})).catch(e=>el('message').textContent=e.message);
 function lines(id){return val(id).trim().split(/\n+/).map(x=>x.trim().split(/\s+/));}
 function pairs(id){return lines(id).map(words=>{const n=Number(words.pop());if(!Number.isFinite(n)||!words.length)throw Error('Enter a name and grams on each line.');return [words.join(' '),n];});}

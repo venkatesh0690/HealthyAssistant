@@ -1,15 +1,268 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Meal diary · HealthyAssistant</title><link rel="stylesheet" href="/style.css"><style>main{max-width:62rem}textarea{width:100%;box-sizing:border-box;padding:.75rem}progress{width:100%;accent-color:#38775b}details{margin:.65rem 0}button{margin:.2rem}.row{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.row input{max-width:8rem}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:.6rem}.metrics details{padding:.65rem;border:1px solid #d5ddd5;border-radius:8px}output{display:block;white-space:pre-wrap}small{display:block}#message{position:sticky;bottom:0;background:#eef4eb;padding:.6rem}img{max-width:100%;max-height:220px}</style><script defer src="/access.js"></script></head><body><header><b>HealthyAssistant</b><a href="/" style="color:white">Household groceries</a></header><main><h1>Regional meal diary</h1><p>Entries in this diary are shared with anyone who has your household link. Your personal nutrition planner stays on this device.</p><div class="row"><label>Household member<input id="person" maxlength="60" placeholder="Nickname"></label><label>Log date<input type="date" id="day"></label></div>
-<details class="card" open><summary>Daily reference settings</summary><div class="grid"><label>Age<input id="age" type="number"></label><label>Weight, kg<input id="kg" type="number"></label><label>Height, cm<input id="cm" type="number"></label><label>Equation sex<select id="sex"><option>Female</option><option>Male</option></select></label><label>Activity<select id="activity"><option>sedentary</option><option>moderate</option><option>heavy</option></select></label><label>Energy baseline<select id="mode"><option value="equation">Mifflin estimate</option><option value="reference">ICMR reference adult</option><option value="manual">My calorie baseline</option></select></label><label>Manual kcal<input type="number" id="kcal"></label><label>Daily deficit, kcal<input type="number" id="deficit" value="0"></label></div><label><input type="checkbox" id="eligible"> I am an adult aged 19–100, neither pregnant nor breastfeeding, without a therapeutic diet or eating disorder.</label><button id="refresh">Show my dashboard</button></details>
-<h2>Log a meal</h2><textarea id="entry" rows="2" placeholder="2 idli, oka cup sambar, konchem palli chutney"></textarea><button id="parse">Review portions</button><details><summary>Use a meal photo</summary><input id="photo" type="file" accept="image/*"><img id="picture" alt=""><p>Identify the dishes in the entry above. Choose the base and add retained oil when you know it.</p><select id="base"><option value="">Choose gravy base</option><option value="coconut">Coconut</option><option value="tomato">Tomato</option></select><button id="addBase">Add base ingredient</button><button id="addOil">Add measured oil</button></details><div id="rows"></div><datalist id="foods"></datalist><button id="add">Add food</button><label><input id="home" type="checkbox"> Home cooked · deduct matched pantry staples</label><div class="row"><label>Time<input type="time" id="time"></label><label>Water, ml<input type="number" id="water" value="0" min="0"></label></div><button id="log">Confirm and log meal</button><details><summary>One-tap meals</summary><input id="savedName" placeholder="Meal name"><button id="saveMeal">Save these portions</button><div id="saved"></div></details>
-<details><summary>Packaged label or custom food</summary><textarea id="labelText" placeholder="Energy 120 kcal&#10;Protein 6 g"></textarea><div class="row"><label>Label basis, grams<input type="number" id="basis" value="100"></label><label>Consumed, grams<input type="number" id="eaten" value="100"></label></div><input id="ingredients" placeholder="Ingredient list"><input id="generic" list="foods" placeholder="Optional matching base food"><button id="labelCheck">Calculate label</button><output id="labelResult"></output><input id="customName" placeholder="Custom food name"><button id="custom">Save label and add to meal</button></details>
-<details class="card"><summary>Quick chai or filter coffee</summary><div class="row"><label>Brew<select id="brew"><option>tea</option><option>coffee</option></select></label><label>Brew g/cup<input id="brewG" type="number" value="90"></label><label>Milk<select id="milk"><option>toned milk</option><option>full cream milk</option></select></label><label>Milk g/cup<input id="milkG" type="number" value="60"></label><label>Sweetener<select id="sweet"><option>sugar</option><option>jaggery</option></select></label><label>Sweetener g/cup<input id="sweetG" type="number" value="4"></label><label>Cups<input id="cups" type="number" value="1"></label></div><button id="drink">Review drink</button><output id="drinkOut"></output></details>
-<details class="card"><summary>Shared curry or dal</summary><label>Pot name<input id="potName" value="Home dal"></label><label>Raw ingredient grams, one per line<textarea id="potParts">dal 150
-spinach 100
-oil 12</textarea></label><label>Weighed cooked pot, grams<input id="potYield" value="700" type="number"></label><label>Member and weighed serving grams, one per line<textarea id="potPeople" placeholder="Asha 150&#10;Ravi 225"></textarea></label><button id="recipeSave">Save pot as a custom recipe</button><button id="potPreview">Calculate shares</button><button id="potSave">Log shares and deduct pantry</button><output id="potResult"></output></details>
-<details class="card"><summary>Monthly kirana and weekly sabzi</summary><label>Staple, local ₹/kg and maximum grams to buy, one per line<textarea id="staples">rice 65 3000
-atta 52 1500
-dal 170 1000
-chana 120 800
-curd 80 3000
-spinach 80 1200</textarea></label><div class="row"><label>Grocery budget ₹<input id="budget" type="number" value="1500"></label><label>Season<select id="season"><option>winter</option><option>summer</option><option>monsoon</option></select></label></div><button id="kirana">Estimate this member’s monthly basket</button><button id="topup">Review 30-day nutrient top-ups</button><button id="sabzi">Weekly sabzi options</button><output id="planOut"></output></details>
-<h2>Daily intake</h2><div id="dash"></div><label><input type="checkbox" id="complete"> Finished logging this day</label><h2>Grocery planning</h2><details><summary>Compare a confirmed report on this device</summary><p>Choose this member’s own report in the household Reports screen first. Confirm the member and report date before comparing.</p><button id="compare">Compare confirmed entries locally</button><output id="labOut"></output></details><details><summary>Other pantry ingredients</summary><p>Use the household Pantry for its ten staples. Enter the weighed amount on hand for another ingredient here.</p><input id="stockFood" list="foods" placeholder="e.g. ragi"><input id="stockG" type="number" min="0" placeholder="Grams on hand"><button id="stockSave">Set amount</button></details><button id="fill">Find a 15-minute pantry option</button><button id="recon">Compare this month's purchases and meals</button><output id="shopping"></output><p id="message" role="status"></p></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>Meal Diary & Nutrition Dashboard · HealthyAssistant</title>
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    main { max-width: 1040px; }
+    textarea { width: 100%; box-sizing: border-box; padding: 0.75rem 1rem; border-radius: 12px; font-family: inherit; }
+    details { margin: 0.85rem 0; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 1rem 0; }
+    .metrics details {
+      background: #ffffff;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      box-shadow: var(--shadow-sm);
+      transition: all 0.2s ease;
+    }
+    .metrics details:hover {
+      box-shadow: var(--shadow-card);
+      border-color: rgba(15, 118, 110, 0.3);
+    }
+    .metrics details summary { font-size: 0.92rem; font-weight: 700; color: var(--text-main); }
+    .metrics details small { display: block; color: var(--text-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+    output { display: block; white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.88rem; background: var(--bg-app); padding: 0.85rem; border-radius: var(--radius-md); border: 1px solid var(--border-subtle); margin: 0.65rem 0; }
+    img#picture { max-width: 100%; max-height: 240px; border-radius: 12px; margin: 0.5rem 0; border: 1px solid var(--border-subtle); }
+    img#picture:not([src]), img#picture[src=""] { display: none; }
+  </style>
+  <script defer src="/access.js"></script>
+</head>
+<body>
+  <header>
+    <b>HealthyAssistant</b>
+    <a href="/">🛒 Household groceries</a>
+  </header>
+  <main>
+    <div class="top">
+      <div>
+        <h1>Regional meal diary</h1>
+        <p style="margin: 0.2rem 0 0; color: var(--text-muted); font-size: 0.92rem;">Code-mixed natural meal logging, daily macro & micronutrient intelligence</p>
+      </div>
+      <div class="row" style="padding: 0; border: none; gap: 0.75rem;">
+        <label>Household member<input id="person" maxlength="60" placeholder="Nickname"></label>
+        <label>Log date<input type="date" id="day"></label>
+      </div>
+    </div>
+    
+    <div id="dateStrip" class="date-strip"></div>
+
+    <details class="card" open>
+      <summary>⚙️ Daily reference settings</summary>
+      <div class="grid" style="margin-top: 0.85rem;">
+        <label>Age<input id="age" type="number"></label>
+        <label>Weight, kg<input id="kg" type="number"></label>
+        <label>Height, cm<input id="cm" type="number"></label>
+        <label>Equation sex
+          <select id="sex">
+            <option>Female</option>
+            <option>Male</option>
+          </select>
+        </label>
+        <label>Activity
+          <select id="activity">
+            <option>sedentary</option>
+            <option>moderate</option>
+            <option>heavy</option>
+          </select>
+        </label>
+        <label>Energy baseline
+          <select id="mode">
+            <option value="equation">Mifflin estimate</option>
+            <option value="reference">ICMR reference adult</option>
+            <option value="manual">My calorie baseline</option>
+          </select>
+        </label>
+        <label>Manual kcal<input type="number" id="kcal"></label>
+        <label>Daily deficit, kcal<input type="number" id="deficit" value="0"></label>
+      </div>
+      <div style="margin: 1rem 0;">
+        <label class="check">
+          <input type="checkbox" id="eligible"> I am an adult aged 19–100, neither pregnant nor breastfeeding, without a therapeutic diet or eating disorder.
+        </label>
+      </div>
+      <button class="primary" id="refresh">Show my dashboard</button>
+    </details>
+
+    <div class="card">
+      <h2>Log a meal</h2>
+      <p>Describe your meal in everyday terms (e.g. <em>"2 idli, oka cup sambar, konchem palli chutney"</em>)</p>
+      <textarea id="entry" rows="2" placeholder="2 idli, oka cup sambar, konchem palli chutney"></textarea>
+      <div style="margin: 0.65rem 0;">
+        <button class="primary" id="parse">✨ Review portions</button>
+      </div>
+      <details>
+        <summary>📷 Use a meal photo</summary>
+        <input id="photo" type="file" accept="image/*">
+        <img id="picture" alt="">
+        <p>Identify the dishes in the entry above. Choose the base and add retained oil when you know it.</p>
+        <div class="row" style="border: none; padding: 0.4rem 0;">
+          <select id="base">
+            <option value="">Choose gravy base</option>
+            <option value="coconut">Coconut</option>
+            <option value="tomato">Tomato</option>
+          </select>
+          <button id="addBase">Add base ingredient</button>
+          <button id="addOil">Add measured oil</button>
+        </div>
+      </details>
+      <div id="rows"></div>
+      <datalist id="foods"></datalist>
+      <div style="margin: 0.65rem 0;">
+        <button id="add">+ Add food item</button>
+      </div>
+      <div style="margin: 0.85rem 0;">
+        <label class="check"><input id="home" type="checkbox"> Home cooked · deduct matched pantry staples</label>
+      </div>
+      <div class="row">
+        <label>Time<input type="time" id="time"></label>
+        <label>Water, ml<input type="number" id="water" value="0" min="0"></label>
+      </div>
+      <div style="margin-top: 1rem;">
+        <button class="primary" id="log">Confirm and log meal</button>
+      </div>
+      <details style="margin-top: 1rem;">
+        <summary>⚡ One-tap meals</summary>
+        <div class="actions" style="margin: 0.5rem 0;">
+          <input id="savedName" placeholder="Meal name">
+          <button id="saveMeal">Save these portions</button>
+        </div>
+        <div id="saved" class="actions"></div>
+      </details>
+    </div>
+
+    <details class="card">
+      <summary>🏷️ Packaged label or custom food</summary>
+      <textarea id="labelText" placeholder="Energy 120 kcal&#10;Protein 6 g"></textarea>
+      <div class="row">
+        <label>Label basis, grams<input type="number" id="basis" value="100"></label>
+        <label>Consumed, grams<input type="number" id="eaten" value="100"></label>
+      </div>
+      <div class="row">
+        <input id="ingredients" placeholder="Ingredient list" style="flex: 1;">
+        <input id="generic" list="foods" placeholder="Optional matching base food" style="flex: 1;">
+      </div>
+      <div class="actions" style="margin-top: 0.65rem;">
+        <button id="labelCheck">Calculate label</button>
+      </div>
+      <output id="labelResult"></output>
+      <div class="actions" style="margin-top: 0.65rem;">
+        <input id="customName" placeholder="Custom food name">
+        <button id="custom">Save label and add to meal</button>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>☕ Quick chai or filter coffee</summary>
+      <div class="row">
+        <label>Brew
+          <select id="brew">
+            <option>tea</option>
+            <option>coffee</option>
+          </select>
+        </label>
+        <label>Brew g/cup<input id="brewG" type="number" value="90"></label>
+        <label>Milk
+          <select id="milk">
+            <option>toned milk</option>
+            <option>full cream milk</option>
+          </select>
+        </label>
+        <label>Milk g/cup<input id="milkG" type="number" value="60"></label>
+        <label>Sweetener
+          <select id="sweet">
+            <option>sugar</option>
+            <option>jaggery</option>
+          </select>
+        </label>
+        <label>Sweetener g/cup<input id="sweetG" type="number" value="4"></label>
+        <label>Cups<input id="cups" type="number" value="1"></label>
+      </div>
+      <div style="margin-top: 0.75rem;">
+        <button id="drink">Review drink</button>
+      </div>
+      <output id="drinkOut"></output>
+    </details>
+
+    <details class="card">
+      <summary>🍲 Shared curry or dal</summary>
+      <label>Pot name<input id="potName" value="Home dal"></label>
+      <label style="margin-top: 0.5rem;">Raw ingredient grams, one per line
+        <textarea id="potParts">dal 150&#10;spinach 100&#10;oil 12</textarea>
+      </label>
+      <label style="margin-top: 0.5rem;">Weighed cooked pot, grams
+        <input id="potYield" value="700" type="number">
+      </label>
+      <label style="margin-top: 0.5rem;">Member and weighed serving grams, one per line
+        <textarea id="potPeople" placeholder="Asha 150&#10;Ravi 225"></textarea>
+      </label>
+      <div class="actions" style="margin-top: 0.75rem;">
+        <button id="recipeSave">Save pot as a custom recipe</button>
+        <button id="potPreview">Calculate shares</button>
+        <button class="primary" id="potSave">Log shares and deduct pantry</button>
+      </div>
+      <output id="potResult"></output>
+    </details>
+
+    <details class="card">
+      <summary>🧺 Monthly kirana and weekly sabzi</summary>
+      <label>Staple, local ₹/kg and maximum grams to buy, one per line
+        <textarea id="staples">rice 65 3000&#10;atta 52 1500&#10;dal 170 1000&#10;chana 120 800&#10;curd 80 3000&#10;spinach 80 1200</textarea>
+      </label>
+      <div class="row">
+        <label>Grocery budget ₹<input id="budget" type="number" value="1500"></label>
+        <label>Season
+          <select id="season">
+            <option>winter</option>
+            <option>summer</option>
+            <option>monsoon</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions" style="margin-top: 0.75rem;">
+        <button id="kirana">Estimate this member’s monthly basket</button>
+        <button id="topup">Review 30-day nutrient top-ups</button>
+        <button id="sabzi">Weekly sabzi options</button>
+      </div>
+      <output id="planOut"></output>
+    </details>
+
+    <div class="card">
+      <h2>Daily intake</h2>
+      <div id="dash"></div>
+      <div style="margin-top: 1rem;">
+        <label class="check"><input type="checkbox" id="complete"> Finished logging this day</label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Grocery planning & pantry check</h2>
+      <details>
+        <summary>📊 Compare a confirmed report on this device</summary>
+        <p>Choose this member’s own report in the household Reports screen first. Confirm the member and report date before comparing.</p>
+        <button id="compare">Compare confirmed entries locally</button>
+        <output id="labOut"></output>
+      </details>
+      <details>
+        <summary>📦 Other pantry ingredients</summary>
+        <p>Use the household Pantry for its ten staples. Enter the weighed amount on hand for another ingredient here.</p>
+        <div class="actions">
+          <input id="stockFood" list="foods" placeholder="e.g. ragi">
+          <input id="stockG" type="number" min="0" placeholder="Grams on hand">
+          <button id="stockSave">Set amount</button>
+        </div>
+      </details>
+      <div class="actions" style="margin-top: 1rem;">
+        <button id="fill">Find a 15-minute pantry option</button>
+        <button id="recon">Compare this month's purchases and meals</button>
+      </div>
+      <output id="shopping"></output>
+    </div>
+
+    <p id="message" role="status"></p>
+  </main>
+</body>
+</html>

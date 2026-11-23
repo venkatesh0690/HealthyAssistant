@@ -97,40 +97,42 @@ function generate(){
 function total(lines){return foods.reduce((sum,f)=>sum+(lines[f.id]?.count||0)*f.price*100,0);}
 const input=(label,id,value,attrs='')=>`<label>${label}<input id="${id}" value="${escapeHtml(value)}" ${attrs}></label>`;
 const choice=(label,id,options,value)=>`<label>${label}<select id="${id}">${options.map(x=>`<option ${x===value?'selected':''}>${x}</option>`).join('')}</select></label>`;
-const foodName=f=>`<strong>${f.name}</strong><small lang="te">${f.te}</small>`;
+const foodIcons={rice:'🌾',atta:'🍞',dal:'🥣',chana:'🧆',peanuts:'🥜',oil:'🫒',curd:'🥛',eggs:'🥚',spinach:'🥬',banana:'🍌'};
+const tabIcons={Household:'🏠',Pantry:'📦',Plan:'📋',Shopping:'🛒',Review:'📊',Reports:'📄',Nutrition:'🥗'};
+const foodName=f=>`<span class="food-icon">${foodIcons[f.id]||'🛒'}</span> <strong>${f.name}</strong><small lang="te">${f.te}</small>`;
 function household(){
   const p=JSON.parse(localStorage.getItem(storageKey+'-draft/'+month()) || 'null') || {...profile(),budget:monthlyBudget()};
   return `<h2>Plan for your household</h2><form id="profileForm" class="card"><div class="grid">${input('Household size','size',p.size,'type="number" min="1" max="99" required')}${input('Monthly budget (₹)','budget',p.budget,'type="number" min="0" max="9999999" step=".01" required')}${choice('Diet','diet',['Vegetarian','Vegan','Omnivore'],p.diet)}${choice('Healthy habit','habit',['Cook at home','Eat vegetables daily'],p.habit)}</div><fieldset><legend>Catalog allergen filters</legend>${['milk','wheat','egg'].map(a=>`<label class="check"><input type="checkbox" name="allergy" value="${a}" ${p.allergies.includes(a)?'checked':''}>${a}</label>`).join('')}<small>Check product packaging for ingredients and cross-contact.</small></fieldset><button class="primary">Save household</button></form><p>A health report is optional. You can plan and shop with the details above.</p>`;
 }
 function pantry(){
-  return `<h2>Pantry stock</h2><p>Enter the amount on hand, including any purchases. Enter zero when an item runs out.</p><div class="card">${foods.map(f=>{
+  return `<h2>Pantry stock</h2><p>Enter the amount on hand, including any purchases. Enter zero when an item runs out.</p><div class="grocery-grid">${foods.map(f=>{
     const units=f.unit==='g'?['g','kg']:f.unit==='ml'?['ml','L']:['pcs'];
     const rec=get('stock/'+f.id),unit=rec?.unit||f.unit;
-    return `<form class="row" data-stock="${f.id}"><div>${foodName(f)}<small>On hand · ${escapeHtml(stock(f))} ${f.unit}</small></div><div class="actions">${input('Quantity','qty-'+f.id,stock(f)/(unit==='kg'||unit==='L'?1000:1),`type="number" min="0" max="999999" step="${f.unit==='pcs'?'1':'.001'}" required`)}${choice('Unit','unit-'+f.id,units,unit)}<button>Save</button></div></form>`;
-  }).join('')}</div><button class="primary" id="generate">Generate monthly list</button>`;
+    return `<form class="grocery-card" data-stock="${f.id}"><div class="grocery-header"><div class="grocery-title">${foodName(f)}</div><span class="stock-pill">On hand: <strong>${escapeHtml(stock(f))} ${f.unit}</strong></span></div><div class="actions">${input('Quantity','qty-'+f.id,stock(f)/(unit==='kg'||unit==='L'?1000:1),`type="number" min="0" max="999999" step="${f.unit==='pcs'?'1':'.001'}" required`)}${choice('Unit','unit-'+f.id,units,unit)}<button>Save</button></div></form>`;
+  }).join('')}</div><div style="margin-top:1.5rem"><button class="primary" id="generate">Generate monthly list</button></div>`;
 }
 function plan(){
-  const plan=get(planKey());if(!plan)return `<h2>Monthly plan</h2><button class="primary" id="generate">Generate monthly list</button>`;
+  const plan=get(planKey());if(!plan)return `<h2>Monthly plan</h2><div class="card"><p>No plan generated yet.</p><button class="primary" id="generate">Generate monthly list</button></div>`;
   const sum=total(plan.lines),budget=Math.round(monthlyBudget()*100);
-  return `<h2>Monthly plan</h2><div class="stat">${money(sum)}</div><p>Illustrative prices · adjust packs to fit your budget.</p>${sum>budget?`<p class="warn">Over budget by ${money(sum-budget)}. Review pack quantities below.</p>`:''}<div class="card">${foods.filter(f=>plan.lines[f.id]).map(f=>{
+  return `<h2>Monthly plan</h2><div class="plan-hero-card"><div class="stat-label">Estimated Monthly Total</div><div class="stat">${money(sum)}</div><p>Illustrative prices · adjust packs to fit your household budget.</p>${sum>budget?`<p class="warn">Over budget by ${money(sum-budget)}. Review pack quantities below.</p>`:''}</div><div class="grocery-grid">${foods.filter(f=>plan.lines[f.id]).map(f=>{
     const l=plan.lines[f.id];
-    return `<div class="row"><div>${foodName(f)}<small>Need ${escapeHtml(l.needed)} ${f.unit} · ${f.pack} ${f.unit}/pack at ${money(f.price*100)}</small></div>${input('Planned packs','plan-'+f.id,l.count,`type="number" min="0" max="9999" step="1" data-plan="${f.id}" required`)}<strong>${money(l.count*f.price*100)}</strong></div>`;
-  }).join('')}</div><button id="generate">Regenerate with current preferences</button>`;
+    return `<div class="grocery-card"><div class="grocery-header"><div class="grocery-title">${foodName(f)}</div><span class="need-badge">Need: ${escapeHtml(l.needed)} ${f.unit}</span></div><p class="pack-meta">${f.pack} ${f.unit}/pack at ${money(f.price*100)}</p><div class="actions">${input('Planned packs','plan-'+f.id,l.count,`type="number" min="0" max="9999" step="1" data-plan="${f.id}" required`)}<strong class="item-subtotal">${money(l.count*f.price*100)}</strong></div></div>`;
+  }).join('')}</div><div style="margin-top:1.5rem"><button id="generate">Regenerate with current preferences</button></div>`;
 }
 function monthlyPurchases(){return foods.filter(f=>purchase(f.id).count>0);}
 function spend(){return monthlyPurchases().reduce((sum,f)=>sum+purchase(f.id).count*(purchase(f.id).price??0),0);}
 function shopping(){
-  const plan=get(planKey());if(!plan)return '<h2>Shopping list</h2><p>Generate your list in Plan to start shopping.</p>';
+  const plan=get(planKey());if(!plan)return '<h2>Shopping list</h2><div class="card"><p>Generate your list in Plan to start shopping.</p></div>';
   const items=foods.filter(f=>plan.lines[f.id]?.count || purchase(f.id).count);
-  return `<h2>Shopping list</h2><p>Known basket total <strong>${money(spend())}</strong> · enter the actual price per pack.</p>${[...new Set(items.map(f=>f.aisle))].map(aisle=>`<section class="card"><h3>${aisle}</h3>${items.filter(f=>f.aisle===aisle).map(f=>{
+  return `<h2>Shopping list</h2><div class="shopping-hero"><div class="stat-label">Known Basket Total</div><div class="stat">${money(spend())}</div><p>Check off bought items and enter the actual price per pack.</p></div>${[...new Set(items.map(f=>f.aisle))].map(aisle=>`<section class="aisle-card"><div class="aisle-header"><h3>${aisle}</h3><span class="aisle-count">${items.filter(f=>f.aisle===aisle).length} items</span></div><div class="grocery-grid">${items.filter(f=>f.aisle===aisle).map(f=>{
     const p=purchase(f.id),planned=plan.lines[f.id]?.count||0;
-    return `<div class="row"><label class="check"><input type="checkbox" aria-label="Buy all ${f.name}" data-check="${f.id}" ${planned>0 && p.count>=planned?'checked':''}><span>${foodName(f)}<small>${escapeHtml(planned)} planned · ${f.pack} ${f.unit}/pack</small></span></label><div class="actions">${input('Packs bought','bought-'+f.id,p.count,`type="number" min="0" max="9999" required data-buy="${f.id}"`)}${input('₹ per pack','price-'+f.id,p.price===null?'':p.price/100,`type="number" min="0" max="999999" step=".01" data-price="${f.id}"`)}</div></div>`;
-  }).join('')}</section>`).join('')}`;
+    return `<div class="grocery-card"><label class="check"><input type="checkbox" aria-label="Buy all ${f.name}" data-check="${f.id}" ${planned>0 && p.count>=planned?'checked':''}><div class="grocery-title">${foodName(f)}<small>${escapeHtml(planned)} planned · ${f.pack} ${f.unit}/pack</small></div></label><div class="actions">${input('Packs bought','bought-'+f.id,p.count,`type="number" min="0" max="9999" required data-buy="${f.id}"`)}${input('₹ per pack','price-'+f.id,p.price===null?'':p.price/100,`type="number" min="0" max="999999" step=".01" data-price="${f.id}"`)}</div></div>`;
+  }).join('')}</div></section>`).join('')}`;
 }
 function review(){
   const plan=get(planKey()),items=monthlyPurchases(),missing=items.filter(f=>purchase(f.id).price===null);
   const stats=[['Original estimate',money(plan?.original||0)],['Actual spend with known prices',money(spend())],['Remaining budget'+(missing.length?' (provisional)':''),money(Math.round(monthlyBudget()*100)-spend())]];
-  return `<h2>Trip review</h2><div class="grid">${stats.map(([l,v])=>`<div class="card">${l}<div class="stat">${v}</div></div>`).join('')}</div>${missing.length?`<p class="warn">Price missing for ${missing.map(f=>f.name).join(', ')}.</p>`:''}<h3>Purchased</h3>${items.map(f=>`<p>${f.name} · ${escapeHtml(purchase(f.id).count)} pack(s) · ${purchase(f.id).price===null?'Price missing':money(purchase(f.id).count*purchase(f.id).price)}</p>`).join('')||'<p>No purchases yet.</p>'}<h3>Still on the list</h3>${foods.filter(f=>(plan?.lines[f.id]?.count||0)>purchase(f.id).count).map(f=>`<p>${f.name} · ${plan.lines[f.id].count-purchase(f.id).count} pack(s)</p>`).join('')||'<p>No outstanding packs.</p>'}<button data-tab="Shopping">Correct a purchase</button>`;
+  return `<h2>Trip review</h2><div class="grid">${stats.map(([l,v])=>`<div class="card stat-tile"><div class="stat-label">${l}</div><div class="stat">${v}</div></div>`).join('')}</div>${missing.length?`<p class="warn">Price missing for ${missing.map(f=>f.name).join(', ')}.</p>`:''}<h3>Purchased</h3><div class="card">${items.map(f=>`<div class="row"><div><strong>${f.name} · ${escapeHtml(purchase(f.id).count)} pack(s)</strong><small>${purchase(f.id).price===null?'Price missing':money(purchase(f.id).count*purchase(f.id).price)}</small></div></div>`).join('')||'<p>No purchases yet.</p>'}</div><h3>Still on the list</h3><div class="card">${foods.filter(f=>(plan?.lines[f.id]?.count||0)>purchase(f.id).count).map(f=>`<div class="row"><div><strong>${f.name}</strong></div><small>${plan.lines[f.id].count-purchase(f.id).count} pack(s) remaining</small></div>`).join('')||'<p>No outstanding packs.</p>'}</div><div style="margin-top:1.5rem"><button class="primary" data-tab="Shopping">Correct a purchase</button></div>`;
 }
 function reports(){
   const record=JSON.parse(localStorage.getItem(storageKey+'-report') || 'null');
@@ -166,7 +168,7 @@ document.addEventListener('click',e=>{
 });
 const tabs={Household:household,Pantry:pantry,Plan:plan,Shopping:shopping,Review:review,Reports:reports};
 function render(){
-  $('nav').innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}">${t}</button>`).join('');
+  $('nav').innerHTML=Object.keys(tabs).map(t=>`<button data-tab="${t}" aria-current="${active===t}"><span class="tab-icon">${tabIcons[t]||'•'}</span> ${t}</button>`).join('');
   $('screen').innerHTML=tabs[active]();status();
 }
 document.addEventListener('click',e=>{
