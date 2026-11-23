@@ -30,11 +30,13 @@ class HouseholdBoundary(unittest.TestCase):
         cls.server.stdout.close()
         cls.directory.cleanup()
 
-    def request(self, path, headers=None, data=None):
-        connection = http.client.HTTPConnection('localhost', self.port, timeout=5)
+    def request(self, path, headers=None, data=None, method=None):
+        connection = http.client.HTTPConnection(urlsplit(self.origin).hostname, self.port, timeout=5)
         try:
-            connection.request('POST' if data is not None else 'GET', path,
-                               None if data is None else json.dumps(data), headers or {})
+            m = method if method is not None else ('POST' if data is not None else 'GET')
+            connection.request(m, path,
+                               None if data is None else (data if isinstance(data, (str, bytes)) else json.dumps(data)),
+                               headers or {})
             response = connection.getresponse()
             return response.status, dict(response.getheaders()), response.read()
         finally:
@@ -91,6 +93,69 @@ class HouseholdBoundary(unittest.TestCase):
     @unittest.skipUnless(os.name=='posix','POSIX modes only')
     def test_private_database(self):
         self.assertEqual(self.path.stat().st_mode & 0o777,0o600)
+
+    def test_unsupported_http_methods(self):
+        for method in ('PUT', 'DELETE', 'PATCH'):
+            status, headers, _ = self.request('/', method=method)
+            self.assertEqual(status, 405)
+            self.assertIn('Allow', headers)
+
+    def test_head_request(self):
+        status, headers, body = self.request('/', method='HEAD')
+        self.assertEqual(status, 200)
+        self.assertEqual(body, b'')
+        self.assertIn('Content-Security-Policy', headers)
+
+    def test_oversized_payload_rejection(self):
+        cookie = self.login()
+        large_body = 'a' * 70000
+        status, _, _ = self.request('/api/diary/catalog', {'Cookie': cookie, 'Origin': self.origin, 'Content-Length': str(len(large_body))}, data=large_body)
+        self.assertEqual(status, 413)
+
+    def test_malformed_json_rejection(self):
+        cookie = self.login()
+        status, _, _ = self.request('/api/diary/catalog', {'Cookie': cookie, 'Origin': self.origin}, data='{invalid json')
+        self.assertEqual(status, 400)
+
+    def test_path_traversal_rejection(self):
+        for malicious in ('/../server.py', '/..%2Fserver.py', '/etc/passwd', '/../'):
+            status, _, _ = self.request(malicious)
+            self.assertIn(status, (400, 403, 404))
+
+    def test_query_string_in_assets(self):
+        status, _, body = self.request('/diary.html?version=1.0')
+        self.assertEqual(status, 200)
+        self.assertIn(b'Regional meal diary', body)
+
+    def test_sql_injection_defense(self):
+        cookie = self.login()
+        # Attempt SQL injection through diary action parameter
+        status, _, body = self.request('/api/diary/portion', {'Cookie': cookie, 'Origin': self.origin},
+                                       {'food': "steamed rice' OR '1'='1", 'unit': "cup'; DROP TABLE records; --"})
+        self.assertIn(status, (200, 400))
+        # Verify records table was not dropped
+        status, _, _ = self.request('/api', {'Cookie': cookie})
+        self.assertEqual(status, 200)
+
+    def test_prototype_pollution_keys_rejected(self):
+        with self.assertRaises(ValueError):
+            validate_record('trip/2026-11/rice', {'count': 1, 'price': 0, '__proto__': {'polluted': True}})
+        with self.assertRaises(ValueError):
+            validate_record('profile', {'size': 3, 'budget': 12000, 'diet': 'Vegetarian', 'habit': 'Cook at home', 'allergies': [], 'constructor': {}})
+
+    def test_cookie_tampering_rejected(self):
+        test_key = b'sample_session_key_32_bytes_len!'
+        cookie_val = session_cookie(test_key)
+        self.assertTrue(valid_cookie(test_key, cookie_val))
+        # Tamper payload
+        tampered_payload = '9999999999' + cookie_val[10:]
+        self.assertFalse(valid_cookie(test_key, tampered_payload))
+        # Tamper signature
+        tampered_sig = cookie_val[:-4] + '0000'
+        self.assertFalse(valid_cookie(test_key, tampered_sig))
+        # Empty/non-string
+        self.assertFalse(valid_cookie(test_key, ''))
+        self.assertFalse(valid_cookie(test_key, None))
 
 
 if __name__=='__main__':

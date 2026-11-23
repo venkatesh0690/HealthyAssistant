@@ -10,4 +10,13 @@ def run(day,profiles):
             alerts=analytics(db,person,day,targets(p)['goals'])['patterns']
             db.execute('INSERT OR REPLACE INTO diary_alert VALUES(?,?,?)',(person,day,json.dumps(alerts)))
 if __name__=='__main__':
-    with open(sys.argv[2]) as f: run(sys.argv[1],json.load(f))
+    if len(sys.argv) < 3:
+        sys.exit("Usage: python -m diary.jobs YYYY-MM-DD profiles.json")
+    try:
+        with open(sys.argv[2], encoding='utf-8') as f:
+            profiles = json.load(f)
+        run(sys.argv[1], profiles)
+    except FileNotFoundError:
+        sys.exit(f"Error: Profile file '{sys.argv[2]}' not found.")
+    except json.JSONDecodeError as e:
+        sys.exit(f"Error: Invalid JSON in '{sys.argv[2]}': {e}")

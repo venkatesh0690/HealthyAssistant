@@ -8,7 +8,8 @@ import {createContext,runInContext} from 'node:vm';
 import {once} from 'node:events';
 import {setTimeout as wait} from 'node:timers/promises';
 const tmp=mkdtempSync(join(tmpdir(),'healthy-'));
-const http=spawn('python3',['server.py'],{env:{...process.env,PORT:'0',GROCERY_DB:join(tmp,'test.db')}});
+const pythonCmd=process.env.PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
+const http=spawn(pythonCmd,['server.py'],{env:{...process.env,PORT:'0',GROCERY_DB:join(tmp,'test.db')}});
 try {
   const url=new URL(String((await once(http.stdout,'data'))[0]).trim().split(' ')[1]);
   const login=await fetch(url.origin+'/api/session',{method:'POST',headers:{Authorization:'Bearer '+url.hash.slice(1)}});

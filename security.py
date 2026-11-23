@@ -11,17 +11,25 @@ STAPLES = {'rice','oats','atta','dal','chana','spinach','carrot','oil','curd','e
 
 
 def session_cookie(secret):
+    if not isinstance(secret, (bytes, bytearray)):
+        secret = str(secret).encode()
     payload = f'{int(time.time()) + SESSION_SECONDS}.{secrets.token_urlsafe(18)}'
     signature = hmac.new(secret, payload.encode(), hashlib.sha256).hexdigest()
     return payload + '.' + signature
 
 
 def valid_cookie(secret, value):
+    if not isinstance(value, str) or not isinstance(secret, (bytes, bytearray)):
+        return False
     if not re.fullmatch(r'[0-9]{1,12}\.[A-Za-z0-9_-]{24}\.[0-9a-f]{64}', value):
         return False
     payload, signature = value.rsplit('.', 1)
     expected = hmac.new(secret, payload.encode(), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(signature, expected) and int(payload.split('.')[0]) > time.time()
+    try:
+        expires = int(payload.split('.')[0])
+    except (ValueError, IndexError):
+        return False
+    return hmac.compare_digest(signature, expected) and expires > time.time()
 
 
 def require(condition):
@@ -30,19 +38,23 @@ def require(condition):
 
 
 def finite(value, low, high, integer=False):
-    return type(value) in (int,float) and low <= value <= high and (not integer or int(value)==value)
+    return type(value) in (int, float) and low <= value <= high and (not integer or int(value) == value)
 
 
 def keys(value, fields):
-    return type(value) is dict and set(value)==set(fields.split())
+    return type(value) is dict and set(value) == set(fields.split())
 
 
 def validate_record(key, value):
+    require(isinstance(key, str) and 1 <= len(key) <= 150)
+    require('..' not in key and not key.startswith('/') and not key.endswith('/'))
+    if isinstance(value, dict):
+        require(all(k not in ('__proto__', 'constructor', 'prototype') for k in value))
     if key == 'profile':
-        require(keys(value,'size budget diet habit allergies'))
-        require(finite(value['size'],1,99,True) and finite(value['budget'],0,9999999))
-        require(value['diet'] in ['Vegetarian','Vegan','Omnivore'] and value['habit'] in ['Cook at home','Eat vegetables daily'])
-        require(type(value['allergies']) is list and len(value['allergies'])<=3 and all(a in ['egg','milk','wheat'] for a in value['allergies']))
+        require(keys(value, 'size budget diet habit allergies'))
+        require(finite(value['size'], 1, 99, True) and finite(value['budget'], 0, 9999999))
+        require(value['diet'] in ['Vegetarian', 'Vegan', 'Omnivore'] and value['habit'] in ['Cook at home', 'Eat vegetables daily'])
+        require(type(value['allergies']) is list and len(value['allergies']) <= 3 and all(a in ['egg', 'milk', 'wheat'] for a in value['allergies']))
         return
     kind, *parts = key.split('/')
     if kind=='stock' and len(parts)==1 and parts[0] in STAPLES:

@@ -77,7 +77,7 @@ function status(){
 }
 $('conflicts').onclick=e=>{
   const k=e.target.dataset.local || e.target.dataset.remote;if(!k)return;
-  if(e.target.dataset.local){state.pending[k]={base:state.rows[k][0],value:get(k)};}else delete state.pending[k];
+  if(e.target.dataset.local){state.pending[k]={base:state.rows[k]?.[0] ?? 0,value:get(k)};}else delete state.pending[k];
   save();render();sync();
 };
 function eligible(f,p){
@@ -146,7 +146,8 @@ document.addEventListener('change',async e=>{
     if(!/^\d{4}-\d{2}-\d{2}$/.test(r.date)||!Array.isArray(r.entries)||!r.entries.length||r.entries.length>100)throw Error();
     const entries=r.entries.map(x=>{
       if(!['name','value','unit','source'].every(k=>typeof x[k]==='string' && x[k].trim()))throw Error();
-      return {name:x.name,value:x.value,unit:x.unit,source:x.source,confirmed:false};
+      if(x.name.length>100||x.value.length>100||x.unit.length>50||x.source.length>500)throw Error();
+      return {name:x.name.trim(),value:x.value.trim(),unit:x.unit.trim(),source:x.source.trim(),confirmed:false};
     });
     localStorage.setItem(storageKey+'-report',JSON.stringify({date:r.date,entries}));render();
   }catch{$('reportError').textContent='Choose a JSON extract under 64 KB with date and entries in the README format.';}
@@ -155,8 +156,12 @@ document.addEventListener('click',e=>{
   const key=storageKey+'-report';
   if(e.target.id==='deleteReport'){localStorage.removeItem(key);render();}
   if(e.target.dataset.confirm!==undefined){
-    const r=JSON.parse(localStorage.getItem(key));r.entries[Number(e.target.dataset.confirm)].confirmed=true;
-    localStorage.setItem(key,JSON.stringify(r));render();
+    const idx=Number(e.target.dataset.confirm);
+    const r=JSON.parse(localStorage.getItem(key)||'null');
+    if(r && Array.isArray(r.entries) && r.entries[idx]){
+      r.entries[idx].confirmed=true;
+      localStorage.setItem(key,JSON.stringify(r));render();
+    }
   }
 });
 const tabs={Household:household,Pantry:pantry,Plan:plan,Shopping:shopping,Review:review,Reports:reports};

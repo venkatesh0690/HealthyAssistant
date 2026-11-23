@@ -1,6 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id), val=id=>el(id).value;
-const householdId=localStorage.getItem('householdId'), prefix='diary-settings/'+householdId+'/';
+const householdId=localStorage.getItem('householdId')||'local', prefix='diary-settings/'+householdId+'/';
 const fmt=n=>n==null?'Unknown':Number(n).toLocaleString('en-IN',{maximumFractionDigits:1});
 const fields=['age','kg','cm','sex','activity','mode','kcal','deficit'];
 const today=new Date();today.setMinutes(today.getMinutes()-today.getTimezoneOffset());
@@ -72,6 +72,7 @@ listen('refresh',dashboard);listen('parse',async()=>{const rows=await api('parse
 listen('add',()=>row());listen('log',()=>log(items()));listen('saveMeal',async()=>{member();if(!val('savedName').trim())throw Error('Name this meal first.');await api('save',{name:val('savedName'),items:items()});await saved();});
 listen('complete',async()=>{member();await api('complete',{complete:el('complete').checked});await dashboard();},'change');
 listen('addBase',()=>{if(val('base'))row(val('base'));});listen('addOil',()=>row('oil','','Retained oil for your portion'));listen('photo',()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);const f=el('photo').files[0];if(f){photoUrl=URL.createObjectURL(f);el('picture').src=photoUrl;}},'change');
+window.addEventListener('beforeunload',()=>{if(photoUrl)URL.revokeObjectURL(photoUrl);});
 async function label(){return api('label',{text:val('labelText'),basis_g:val('basis'),grams:val('eaten'),generic:val('generic'),ingredients:val('ingredients')});}
 listen('labelCheck',async()=>{el('labelResult').textContent=JSON.stringify(await label(),null,2);});
 listen('custom',async()=>{const l=await label();const r=await api('custom',{name:val('customName'),per100:l.per100,source:'User-confirmed label'+(l.estimated.length?' · estimated '+l.estimated.join(', '):'')});row(r.food,val('eaten'));});

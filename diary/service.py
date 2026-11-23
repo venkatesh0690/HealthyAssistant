@@ -21,12 +21,25 @@ def setup(db):
     CREATE TABLE IF NOT EXISTS diary_alert(person TEXT,day TEXT,body TEXT,PRIMARY KEY(person,day));
     """)
     db.execute('CREATE TABLE IF NOT EXISTS food_alias(alias TEXT PRIMARY KEY,food TEXT REFERENCES food_profile(id))')
+    existing = {r[0] for r in db.execute('SELECT id FROM food_profile').fetchall()}
+    profiles_to_add = []
+    nutrients_to_add = []
     for row in json.loads(Path(__file__).with_name('sr.json').read_text()):
-        if not db.execute('SELECT 1 FROM food_profile WHERE id=?',(row['id'],)).fetchone():
-            store_food(db,row['id'],row['values'],'USDA SR NDB '+row['id'][3:]+' · '+row['name'],'Rounded source record')
+        if row['id'] not in existing:
+            profiles_to_add.append((row['id'],'USDA SR NDB '+row['id'][3:]+' · '+row['name'],'Rounded source record'))
+            for k,n in row['values'].items():
+                if k in UNITS and n is not None:
+                    nutrients_to_add.append((row['id'],k,number(n)))
     for f,v in BASE.items():
-        if db.execute('SELECT 1 FROM food_profile WHERE id=?',(f,)).fetchone(): continue
-        store_food(db,f,v,'Kitchen development estimate','Estimated')
+        if f not in existing:
+            profiles_to_add.append((f,'Kitchen development estimate','Estimated'))
+            for k,n in v.items():
+                if k in UNITS and n is not None:
+                    nutrients_to_add.append((f,k,number(n)))
+    if profiles_to_add:
+        db.executemany('INSERT OR REPLACE INTO food_profile VALUES(?,?,?)',profiles_to_add)
+    if nutrients_to_add:
+        db.executemany('INSERT INTO food_nutrient VALUES(?,?,?)',nutrients_to_add)
 
 def store_food(db,f,v,source,confidence):
     db.execute('INSERT OR REPLACE INTO food_profile VALUES(?,?,?)',(f,source,confidence))
@@ -99,8 +112,10 @@ def grocery(db):
     for k,v in rows.items():
         if k.startswith('stock/'): stock[k[6:]]+=v.get('offset',0)
         elif k.startswith('trip/'):
-            _,month,f=k.split('/')
-            stock[f]+=PACK.get(f,0)*v.get('count',0)
+            parts=k.split('/')
+            if len(parts)==3:
+                _,month,f=parts
+                stock[f]+=PACK.get(f,0)*v.get('count',0)
         elif k.startswith('diary-stock/'): stock[k[12:]]+=v
         elif k.startswith('diary-use/'): stock.subtract(v)
     return stock,rows
@@ -166,7 +181,7 @@ def action(db,op,p):
             if old and old!=payload: raise ValueError('Pot serving ID already used')
             if not old:
                 db.execute('INSERT INTO diary_meal VALUES(?,?,?,?)',(mid,*payload))
-                db.execute('INSERT INTO records VALUES(?,?,1)',('diary-use/'+mid,json.dumps(pantry_units(raw))))
+                db.execute('INSERT INTO records VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET v=excluded.v, revision=records.revision+1',('diary-use/'+mid,json.dumps(pantry_units(raw))))
             result.append(m)
         return result
     if op=='pot':
@@ -226,7 +241,7 @@ def action(db,op,p):
         if row and json.loads(row[2])!=m and not p.get('edit'): raise ValueError('Meal ID already used')
         db.execute('INSERT OR REPLACE INTO diary_meal VALUES(?,?,?,?)',(mid,person,day,json.dumps(m)))
         ledger=json.dumps(pantry_units(m['raw']) if m['home'] else {})
-        db.execute('INSERT INTO records VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET v=excluded.v, revision=revision+1 WHERE v<>excluded.v',('diary-use/'+mid,ledger))
+        db.execute('INSERT INTO records VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET v=excluded.v, revision=records.revision+1 WHERE records.v<>excluded.v',('diary-use/'+mid,ledger))
         return m
     if op=='complete':
         db.execute('INSERT OR IGNORE INTO diary_complete VALUES(?,?)' if p.get('complete') else 'DELETE FROM diary_complete WHERE person=? AND day=?',(person,day))
@@ -256,7 +271,7 @@ def action(db,op,p):
             key='diary-stock/'+f
             row=db.execute('SELECT v FROM records WHERE k=?',(key,)).fetchone()
             offset=(json.loads(row[0]) if row else 0)+number(p['grams'])-stock.get(f,0)
-            db.execute('INSERT INTO records VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET v=excluded.v,revision=revision+1',(key,json.dumps(offset)))
+            db.execute('INSERT INTO records VALUES(?,?,1) ON CONFLICT(k) DO UPDATE SET v=excluded.v,revision=records.revision+1',(key,json.dumps(offset)))
             stock,_=grocery(db)
         return dict(stock)
     if op=='recommend':
@@ -264,11 +279,12 @@ def action(db,op,p):
         stock['egg']=stock.pop('eggs',0)*50; stock['oil']*=.92
         stock.update({k:number(v) for k,v in p.get('extra_stock_g',{}).items() if k not in PACK and k!='egg'})
         allowed=set(p.get('allowed',stock))
-        household=rows.get('profile',{})
-        if household.get('diet','Vegetarian')!='Omnivore' or 'egg' in household.get('allergies',[]): allowed-= {'egg','fish'}
-        if 'nut' in household.get('allergies',[]) or 'peanut' in household.get('allergies',[]): allowed-= {'peanut','almond','walnut'}
-        if household.get('diet')=='Vegan' or 'milk' in household.get('allergies',[]): allowed-= {'curd','paneer','milk','ghee'}
-        if 'wheat' in household.get('allergies',[]): allowed-= {'atta','maida','semolina'}
+        household=rows.get('profile') or {}
+        allergies=household.get('allergies') if isinstance(household.get('allergies'),list) else []
+        if household.get('diet','Vegetarian')!='Omnivore' or 'egg' in allergies: allowed-= {'egg','fish'}
+        if 'nut' in allergies or 'peanut' in allergies: allowed-= {'peanut','almond','walnut'}
+        if household.get('diet')=='Vegan' or 'milk' in allergies: allowed-= {'curd','paneer','milk','ghee'}
+        if 'wheat' in allergies: allowed-= {'atta','maida','semolina'}
         return menu_candidates(values,stock,p['gaps'],allowed)
     if op=='reconcile':
         month=day[:7]; _,rows=grocery(db); bought=Counter()

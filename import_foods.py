@@ -35,7 +35,14 @@ def normalized(source,row,mapping):
 def run():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source',choices=['fdc','off','ifct']);parser.add_argument('input',type=Path);parser.add_argument('--mapping',type=Path)
-    args=parser.parse_args(); mapping=json.loads(args.mapping.read_text()) if args.mapping else {}
+    args=parser.parse_args()
+    if not args.input.is_file():
+        raise FileNotFoundError(f"Input file '{args.input}' not found.")
+    mapping={}
+    if args.mapping:
+        if not args.mapping.is_file():
+            raise FileNotFoundError(f"Mapping file '{args.mapping}' not found.")
+        mapping=json.loads(args.mapping.read_text(encoding='utf-8'))
     initialize()
     with args.input.open(encoding='utf-8-sig') as file,database() as db:
         if args.source=='ifct': rows=csv.DictReader(file)
